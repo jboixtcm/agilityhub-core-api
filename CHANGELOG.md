@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 — Class booking register and activity registrants
+
+- Staff can filter bookings by dog name, local weekday and start time, and class level. Rows include the class’s localized level names. Activity registration rows include the member’s active dogs.
+
 ## 2026-11-27 — Historical booking detail
 
 - A booking remains readable when its dog is missing from the club census. Its original dog ID, class and recorded booking and cancellation times are preserved.

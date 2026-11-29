@@ -21,9 +21,11 @@ import static org.mockito.Mockito.*;
 class BookingQueryServiceSurvivorsTest {
     final BookingRepository bookings = mock(BookingRepository.class);
     final BookingMemberAccess census = mock(BookingMemberAccess.class);
-    final BookingQueryService service = new BookingQueryService(bookings, census, mock(BookingViews.class), mock(BookingContext.class), null, null, null);
+    final BookingContext context = mock(BookingContext.class);
+    final BookingQueryService service = new BookingQueryService(bookings, census, mock(BookingViews.class), context, null, null, null);
 
     @Test void T_08_47_theListProjectsEveryStoredFieldOfARow() {
+        when(context.zone()).thenReturn(java.time.ZoneId.of("Europe/Madrid"));
         var dataset = service.dataset("bookings");
 
         // MongoListRepository#project (page, rows) and #exportStream project exactly these stored keys of each booking.

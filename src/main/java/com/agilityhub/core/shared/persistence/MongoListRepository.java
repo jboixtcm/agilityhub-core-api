@@ -96,7 +96,7 @@ public class MongoListRepository extends TenantRepository<MongoListRepository.Li
     }
     /** Only fields used to select, order or group rows need enrichment before pagination/faceting. */
     private List<Document> selection(ListDataset data, ListQuery query, Set<String> needed) {
-        if (!Set.of("members", "dogs", "audit-entries").contains(data.definition().key()) || data.scope() != null || data.search() != null) return null;
+        if (!Set.of("members", "dogs", "audit-entries", "bookings").contains(data.definition().key()) || data.scope() != null || data.search() != null) return null;
         query.filters().forEach(filter -> needed.add(data.definition().field(filter.field()).path()));
         if (!query.q().isEmpty()) needed.addAll(data.definition().searchable());
         var selected = selectStages(data.stages(), needed);

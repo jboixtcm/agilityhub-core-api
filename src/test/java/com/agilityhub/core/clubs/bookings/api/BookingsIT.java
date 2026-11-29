@@ -808,6 +808,15 @@ class BookingsIT extends BookingFixtures {
         assertThat(call(GET, "/bookings?filter=state:eq:ACTIVE", null, as("admin"), 200).path("items")).hasSize(2);
         assertThat(call(GET, "/bookings?filter=dogId:eq:s08-d-rock", null, as("inst"), 200).path("items")).extracting(i -> i.path("id").asText()).containsExactly(c.path("id").asText());
         assertThat(call(GET, "/bookings?filter=classSessionId:eq:s08-wed", null, as("admin"), 200).path("totalItems").asInt()).isEqualTo(2);
+        mongo.updateFirst(Query.query(Criteria.where("_id").is("s08-mon").and("clubId").is(CLUB)),
+                new Update().set("levelIds", List.of("s08-lv-C", "s08-lv-D")), "class_sessions");
+        String register = "/bookings?filter=dogName:contains:ock&filter=weekday:eq:1&filter=levelId:eq:s08-lv-D&filter=state:eq:ACTIVE";
+        var matching = call(GET, register + "&filter=startMinute:gte:1130&filter=startMinute:lte:1130", null, as("inst"), 200);
+        assertThat(matching.path("items")).singleElement().satisfies(row -> {
+            assertThat(row.path("id").asText()).isEqualTo(c.path("id").asText());
+            assertThat(row.path("levelNames").size()).isEqualTo(2);
+        });
+        assertThat(call(GET, register + "&filter=startMinute:lt:1130", null, as("admin"), 200).path("totalItems").asInt()).isZero();
         var week = call(GET, "/bookings?filter=bookingWeekKey:eq:2026-10-11", null, as("admin"), 200).path("items");
         assertThat(week).singleElement().satisfies(i -> { assertThat(i.path("dogName").asText()).isEqualTo("Rock"); assertThat(i.path("memberName").asText()).isEqualTo("Laura Example"); });
         assertThat(code(call(GET, "/bookings?filter=cancelMessage:eq:x", null, as("admin"), 400))).isEqualTo("INVALID_FILTER");

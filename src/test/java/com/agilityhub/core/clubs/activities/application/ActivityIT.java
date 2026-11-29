@@ -346,7 +346,12 @@ class ActivityIT extends ActivityFixtures {
     @Test void T_07_21_universalListsFilterSortAndExportWithoutLeakingFields() throws Exception {
         String id=published(5,false).path("id").asText();register(id,"m0",false,201);
         assertThat(call("GET","/activities?filter=registrationOpen:eq:true",null,"admin","ADMIN",200).path("totalItems").asInt()).isEqualTo(1);
-        assertThat(call("GET","/activities/"+id+"/registrations?sort=memberLastName,asc",null,"instructor","INSTRUCTOR",200).path("items").get(0).path("member").path("fullName").asText()).isEqualTo("Example m0");
+        mongo.save(new Document("_id","activity-other-dog").append("clubId", OTHER).append("memberId","m0").append("status","ACTIVE").append("name","Other club"),"dogs");
+        mongo.save(new Document("_id","activity-second-dog").append("clubId", CLUB).append("memberId","m0").append("status","ACTIVE").append("name","Second dog"),"dogs");
+        mongo.save(new Document("_id","activity-inactive-dog").append("clubId", CLUB).append("memberId","m0").append("status","INACTIVE").append("name","Inactive dog"),"dogs");
+        var member = call("GET","/activities/"+id+"/registrations?sort=memberLastName,asc",null,"instructor","INSTRUCTOR",200).path("items").get(0).path("member");
+        assertThat(member.path("fullName").asText()).isEqualTo("Example m0");
+        assertThat(member.path("dogNames")).extracting(JsonNode::asText).containsExactly("Example dog", "Second dog");
         call("GET","/activities?filter=secret:eq:x",null,"admin","ADMIN",400);
         call("GET","/activities/filter-values?field=state",null,"admin","ADMIN",200);
         mvc.perform(auth(get("/api/v1/activity-registrations/export").param("format","xlsx").param("filter","activityId:eq:"+id),"admin","ADMIN")).andExpect(status().isOk()).andExpect(header().exists("Content-Disposition"));

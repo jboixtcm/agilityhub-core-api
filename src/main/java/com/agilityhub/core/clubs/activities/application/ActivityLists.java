@@ -47,12 +47,20 @@ public class ActivityLists implements ListProvider {
             stages.add(new Document("$set",new Document("rings",new Document("$map",new Document("input","$ringRows").append("as","ring")
                     .append("in",new Document("id","$$ring._id").append("name","$$ring.name").append("color","$$ring.color"))))));
         } else {
+            stages.add(new Document("$lookup", new Document("from", "dogs").append("localField", "memberId")
+                    .append("foreignField", "memberId").append("let", new Document("club", "$clubId"))
+                    .append("pipeline", List.of(new Document("$match", new Document("status", "ACTIVE")
+                                    .append("$expr", new Document("$eq", List.of("$clubId", "$$club")))),
+                            new Document("$sort", new Document("name", 1).append("_id", 1)),
+                            new Document("$project", new Document("_id", 0).append("name", 1))))
+                    .append("as", "registeredMemberDogs")));
             stages.add(lookup("members",new Document("$eq",List.of("$_id","$$ref")),new Document("ref","$memberId"),"memberRows"));
             stages.add(new Document("$set",new Document("person",new Document("$arrayElemAt",List.of("$memberRows",0)))));
             stages.add(new Document("$set",new Document("registrationId","$_id").append("memberLastName","$person.lastName1")
                     .append("member",new Document("id","$memberId").append("fullName",new Document("$trim",new Document("input",new Document("$concat",List.of(
                             new Document("$ifNull",List.of("$person.firstName",""))," ",new Document("$ifNull",List.of("$person.lastName1",""))," ",new Document("$ifNull",List.of("$person.lastName2","")))))))
                             .append("memberNumber",new Document("$convert",new Document("input","$person.memberNumber").append("to","string").append("onNull", "")))
+                            .append("dogNames", "$registeredMemberDogs.name")
                             .append("phones",new Document("$ifNull",List.of("$person.phones",List.of())))
                             .append("emails",new Document("$map",new Document("input",new Document("$ifNull",List.of("$person.contactEmails",List.of()))).append("as","email").append("in","$$email.email"))))));
         }

@@ -26,7 +26,7 @@ public class BookingQueryService implements ListProvider {
      * description and ring (E5-T29).
      */
     public static final Set<String> ITEM_FIELDS = Set.of("id", "state", "origin", "classSessionId", "classStartsAt", "bookingWeekKey", "dogId", "dogName", "memberId",
-            "memberName", "bookedAt", "cancelledAt", "late", "classDescription", "ringId", "ringName", "ringColor");
+            "memberName", "bookedAt", "cancelledAt", "late", "classDescription", "ringId", "ringName", "ringColor", "levelNames");
     private final BookingRepository bookings; private final BookingMemberAccess census; private final BookingViews views;
     private final BookingContext context; private final BookingCalendarTokens tokens; private final AttendanceRepository attendances;
     private final com.agilityhub.core.clubs.catalogs.application.PlanningCatalogAccess catalogs;
@@ -106,11 +106,29 @@ public class BookingQueryService implements ListProvider {
     @Override public ListDataset dataset(String key) {
         var filters = new HashMap<String, ListDefinition.Field>(); filters.put("id", new ListDefinition.Field("_id", ListDefinition.Type.TEXT));
         for (String f : FILTERS) { filters.put(f, new ListDefinition.Field(f, f.equals("classStartsAt") ? ListDefinition.Type.INSTANT : ListDefinition.Type.TEXT)); }
+        filters.put("dogName", new ListDefinition.Field("matchedDog.name", ListDefinition.Type.TEXT));
+        filters.put("levelId", new ListDefinition.Field("classLevelIds", ListDefinition.Type.TEXT));
+        filters.put("weekday", new ListDefinition.Field("weekday", ListDefinition.Type.NUMBER));
+        filters.put("startMinute", new ListDefinition.Field("startMinute", ListDefinition.Type.NUMBER));
         var columns = List.of("classStartsAt", "dogName", "memberName", "state", "origin", "bookedAt", "bookingWeekKey", "late");
         var definition = new ListDefinition(key, filters, Map.of("classStartsAt", "classStartsAt", "bookedAt", "bookedAt"), List.of(), columns,
                 List.of("classStartsAt", "dogName", "memberName", "state", "origin"), List.of("classStartsAt,asc"), ITEM_FIELDS);
         var output = new LinkedHashMap<String, Object>(); FIELDS.forEach(f -> output.put(f, 1)); output.put("id", "$_id");
-        return new ListDataset(definition, "bookings", List.<Document>of(), output, Set.of("late"), this::label);
+        var localDate = new Document("date", "$classStartsAt").append("timezone", context.zone().getId());
+        var minutes = new Document("$add", List.of(new Document("$multiply", List.of(new Document("$hour", localDate), 60)),
+                new Document("$minute", localDate)));
+        var stages = List.of(lookup("dogs", "dogId", "name", "matchedDog"),
+                lookup("class_sessions", "classSessionId", "levelIds", "matchedClass"),
+                new Document("$set", new Document("classLevelIds", new Document("$arrayElemAt", List.of("$matchedClass.levelIds", 0)))
+                        .append("weekday", new Document("$isoDayOfWeek", localDate)).append("startMinute", minutes)));
+        return new ListDataset(definition, "bookings", stages, output, Set.of("late"), this::label);
+    }
+
+    private static Document lookup(String collection, String localField, String field, String alias) {
+        return new Document("$lookup", new Document("from", collection).append("localField", localField)
+                .append("foreignField", "_id").append("let", new Document("club", "$clubId"))
+                .append("pipeline", List.of(new Document("$match", new Document("$expr", new Document("$eq", List.of("$clubId", "$$club")))),
+                        new Document("$project", new Document("_id", 0).append(field, 1)))).append("as", alias));
     }
     /**
      * `GET /bookings/filter-values` labels (E5-T29, CONVENCIONS_API §4): the dog's name, the member's display name and the class's
@@ -143,6 +161,7 @@ public class BookingQueryService implements ListProvider {
         return list.stream().map(b -> {
             var row = views.listItem(b, dogs, members); var label = labels.get(b.classSessionId());
             row.put("cancelledAt", b.cancelledAt());
+            row.put("levelNames", label == null ? List.of() : label.levelNames());
             row.put("classDescription", label == null ? "" : label.description()); row.put("ringId", label == null ? null : label.ringId());
             row.put("ringName", label == null ? null : label.ringName()); row.put("ringColor", label == null ? null : label.ringColor());
             return row;

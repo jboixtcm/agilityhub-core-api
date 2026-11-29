@@ -16,8 +16,10 @@ import static org.mockito.Mockito.*;
  */
 class BookingQueryServiceSurvivors3Test {
     @Test void T_08_47_theListEngineServesTheBookingsUnderTheirKey() {
+        var context = mock(BookingContext.class);
+        when(context.zone()).thenReturn(java.time.ZoneId.of("Europe/Madrid"));
         var service = new BookingQueryService(mock(BookingRepository.class), mock(BookingMemberAccess.class), mock(BookingViews.class),
-                mock(BookingContext.class), null, null, null);
+                context, null, null, null);
         var engine = new ListEngine(List.of(service), mock(MongoListRepository.class));
 
         assertThat(service.keys()).containsExactly("bookings");

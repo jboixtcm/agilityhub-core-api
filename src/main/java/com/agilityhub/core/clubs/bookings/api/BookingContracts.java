@@ -143,7 +143,8 @@ public final class BookingContracts {
             @Schema(description = "The class's display description in the reader's language (D10 «Classes», E5-T29)") String classDescription,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String ringId,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String ringName,
-            @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "The ring's colour; null for a ring without one") String ringColor) { }
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "The ring's colour; null for a ring without one") String ringColor,
+            @Schema(requiredMode = NOT_REQUIRED, description = "Levels of the class in the reader’s language") List<String> levelNames) { }
     /**
      * A row of `GET /class-sessions/{id}/bookings` (21, D4, D12, the instructor's drawer): always whole, unlike the sparse
      * {@link BookingListItem} of the list (E5-T22); E5-T29 adds the derived `displayState` and the dog's level code.

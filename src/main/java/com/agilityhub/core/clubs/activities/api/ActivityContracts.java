@@ -98,7 +98,8 @@ public final class ActivityContracts {
             @Schema(requiredMode = NOT_REQUIRED, types = {"string", "null"}, description = "null until the registration is cancelled") RegistrationCancelReason cancelReason) { }
     static final String WAITLIST_RANK = "R-07-08 (E5-T20): the 1-based rank of a WAITLISTED registration among the activity's active waiting entries, "
             + "in position order, computed when it is read (after a promotion the next entry reads 1); null for any other state";
-    public record ActivityRegistrationMember(String id, String fullName, String memberNumber, List<ActivityPhone> phones, List<String> emails) { }
+    public record ActivityRegistrationMember(String id, String fullName, String memberNumber, List<ActivityPhone> phones, List<String> emails,
+            @Schema(requiredMode = NOT_REQUIRED, description = "Active dogs of this member. Activity registrations belong to the member.") List<String> dogNames) { }
     public record ActivityPhone(String prefix, String number, @Schema(requiredMode = NOT_REQUIRED, nullable = true) String label) { }
     public record ActivityRegistration(String id, String activityId, String memberId, RegistrationState state, RegistrationOrigin origin,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer position,
