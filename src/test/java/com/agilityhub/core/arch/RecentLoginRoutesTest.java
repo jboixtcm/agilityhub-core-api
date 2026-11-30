@@ -26,6 +26,7 @@ class RecentLoginRoutesTest {
     static final List<String> EXPECTED = List.of(
             "DELETE /api/v1/platform/clubs/{id}/payment-providers/{provider}",
             "GET /api/v1/activities/export",
+            "GET /api/v1/activities/{id}/league-sheet",
             "GET /api/v1/activity-registrations/export",
             "GET /api/v1/audit-entries/export",
             "GET /api/v1/billing/exports",
@@ -84,7 +85,7 @@ class RecentLoginRoutesTest {
             String concrete = parts[1].replaceAll("\\{[^}]+}", "x");
             // The signed links (`/remittances/files/…`, `/migrations/files/…`) carry no bearer: issuing them is the guarded step.
             return SupportAccessService.restricted(parts[0], concrete) && !concrete.contains("/files/")
-                    && (concrete.contains("export") || concrete.contains("/remittances/") || concrete.contains("/migrations/"));
+                    && (concrete.contains("export") || concrete.endsWith("/league-sheet") || concrete.contains("/remittances/") || concrete.contains("/migrations/"));
         }).toList();
         assertThat(files).hasSizeGreaterThan(15).allSatisfy(route -> assertThat(route.recentLogin()).as(route.line()).isTrue());
     }

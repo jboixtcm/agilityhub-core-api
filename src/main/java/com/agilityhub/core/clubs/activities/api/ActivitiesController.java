@@ -199,6 +199,8 @@ public class ActivitiesController {
 
     @org.springframework.beans.factory.annotation.Autowired private com.agilityhub.core.clubs.activities.application.LeagueScoreSheet leagueSheet;
 
+    @com.agilityhub.core.shared.application.SupportRestricted
+    @com.agilityhub.core.shared.application.RecentLogin
     @GetMapping(value = "/api/v1/activities/{id}/league-sheet", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     @PreAuthorize("hasRole('ADMIN') and principal.claims['imp'] != true")
     @ContractErrors({NOT_FOUND, INVALID_STATE, IMPERSONATION_DENIED})

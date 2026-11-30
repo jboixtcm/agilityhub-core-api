@@ -50,6 +50,7 @@ public class SupportAccessService implements ConsoleSupportAccess {
      * are masked everywhere else already (R-03-27, R-17-05). Each handler is `@SupportRestricted` too (`SecurityInventoryIT`).
      */
     static final Pattern RESTRICTED = Pattern.compile("(GET|POST) /api/v1/[a-z-]+/export|(GET|POST) /api/v1/instructor/week/export"
+            + "|GET /api/v1/activities/[^/]+/league-sheet"
             + "|GET /api/v1/exports(/.*)?|GET /api/v1/billing/exports|POST /api/v1/(members/[^/]+|me)/data-export"
             + "|GET /api/v1/remittances/[^/]+/(?:file|spreadsheet)|GET /api/v1/remittances/files/.+"
             + "|GET /api/v1/platform/clubs/[^/]+/migrations/[^/]+/report"
