@@ -29391,7 +29391,7 @@
                 }
               }
             },
-            "description" : "IMPERSONATION_DENIED"
+            "description" : "IMPERSONATION_DENIED, RECENT_LOGIN_REQUIRED"
           },
           "404" : {
             "content" : {
