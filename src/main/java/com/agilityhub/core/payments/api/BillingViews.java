@@ -45,12 +45,12 @@ final class BillingViews {
                 BillingContracts.PaymentDispute.of(collection.dispute()));
     }
 
-    static BillingContracts.BillingSimulation simulation(BillingSimulation simulation) {
+    static BillingContracts.BillingSimulation simulation(BillingSimulation simulation, Map<String, List<String>> dogs) {
         return new BillingContracts.BillingSimulation(simulation.id(), simulation.period(), simulation.at(), incidents(simulation.incidents()),
-                cash(simulation), kpis(simulation.kpis()), preview(simulation), comparison(simulation));
+                cash(simulation), kpis(simulation.kpis()), preview(simulation, dogs), comparison(simulation));
     }
-    static List<InvoicePreview> preview(BillingSimulation simulation) {
-        return simulation.invoicesPreview().stream().map(item -> new InvoicePreview(item.memberId(), item.memberName(), item.paymentMethodType(),
+    static List<InvoicePreview> preview(BillingSimulation simulation, Map<String, List<String>> dogs) {
+        return simulation.invoicesPreview().stream().map(item -> new InvoicePreview(item.memberId(), item.memberName(), dogs.getOrDefault(item.memberId(), List.of()), item.paymentMethodType(),
                 item.lines().stream().map(line -> new PreviewLine(line.origin(), line.description(), line.total())).toList(), item.total(),
                 item.invoiceId(), item.displayNumber())).toList();
     }
@@ -118,7 +118,7 @@ final class BillingViews {
         return "···· ···· ···· ···· " + compact.substring(Math.max(0, compact.length() - 4));
     }
 
-    static BillingPeriod period(BillingQueries.Period period) {
+    static BillingPeriod period(BillingQueries.Period period, Map<String, List<String>> dogs) {
         var simulation = period.simulation();
         var outcome = period.run();
         Map<String, Long> counts = period.counts();
@@ -133,7 +133,7 @@ final class BillingViews {
             }
         }
         return new BillingPeriod(period.period().toString(), simulation == null ? null : new PeriodSimulation(simulation.id(), simulation.at(),
-                kpis(simulation.kpis()), incidents(simulation.incidents()), cash(simulation), preview(simulation), comparison(simulation)), run, remittance,
+                kpis(simulation.kpis()), incidents(simulation.incidents()), cash(simulation), preview(simulation, dogs), comparison(simulation)), run, remittance,
                 new InvoiceCounts(all, counts.getOrDefault("PENDING", 0L), counts.getOrDefault("COLLECTING", 0L), counts.getOrDefault("PAID", 0L),
                         counts.getOrDefault("FAILED", 0L)));
     }

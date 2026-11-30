@@ -27,6 +27,10 @@ public class BillingQueries {
     /** {@code submissionDue}: the run's remittance should be marked as sent (E147, {@link BillingRunService#submissionDue}). */
     public record Period(YearMonth period, BillingSimulation simulation, BillingRunService.RunOutcome run, Map<String, Long> counts, boolean submissionDue) { }
     /** A member's receipt and whether it is the family holder's. */
+    public Map<String,List<String>> forecastDogs(BillingSimulation simulation) {
+        return simulation == null ? Map.of() : census.activeDogNamesByMember(simulation.invoicesPreview().stream()
+                .map(line -> line.memberId()).distinct().toList());
+    }
     public record MemberInvoice(Invoice invoice, boolean familyGroup) { }
     public record MemberInvoices(List<MemberInvoice> items, int page, int size, long totalItems) { }
 

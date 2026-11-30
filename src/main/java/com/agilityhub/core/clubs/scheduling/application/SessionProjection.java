@@ -57,9 +57,12 @@ public class SessionProjection {
         for(String tag:PRODUCT_LANGUAGES) values.put(tag,ringName!=null?ringName:messages.format("dashboard.noRing",Map.of(),Locale.forLanguageTag(tag)));
         return new LocalizedText(values,context.config().club().defaultLocale());
     }
+    static boolean instructorVisible(java.time.Instant now, java.time.Instant startsAt, int hoursBefore) {
+        return hoursBefore == 0 || !now.isBefore(startsAt.minus(java.time.Duration.ofHours(hoursBefore)));
+    }
     public String instructorName(ClassSession c,boolean staff) {
         int hours=context.config().get("bookings.showInstructorHoursBefore",Integer.class);
-        if(!staff && hours!=0 && clock.instant().isBefore(c.startsAt().minusSeconds(hours*3600L))) return null;
+        if(!staff && !instructorVisible(clock.instant(), c.startsAt(), hours)) return null;
         return String.join(", ",context.catalog().instructors().stream().filter(i -> c.instructorIds().contains(i.id())).map(SchedulingCatalog.Resource::name).toList());
     }
     public Map<String,Object> session(ClassSession c,boolean member,List<String> inconsistencyIds) {

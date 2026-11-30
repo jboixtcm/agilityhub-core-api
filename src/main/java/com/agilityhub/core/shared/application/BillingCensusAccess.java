@@ -85,6 +85,7 @@ public interface BillingCensusAccess {
     /** R-12-07: the latest change of the given members, of every `ACTIVE` member and of the family groups. */
     Optional<Instant> lastChange(Collection<String> memberIds);
     /** The names of the club's dogs among {@code dogIds} («Classe {data} — {gos}», R-12-25). */
+    Map<String, List<String>> activeDogNamesByMember(Collection<String> memberIds);
     Map<String, String> dogNames(Collection<String> dogIds);
     /** E8-T03: the `SEPA_DD` accounts of the open club's {@code memberIds} (a member paying otherwise is absent). See {@link SepaAccount}. */
     Map<String, SepaAccount> sepaAccounts(Collection<String> memberIds);

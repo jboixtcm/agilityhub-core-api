@@ -98,6 +98,12 @@ public class UpfrontPaymentRepository extends TenantRepository<UpfrontPayment> {
         mongo.updateFirst(tenantQuery().addCriteria(Criteria.where("_id").is(id).and("refunds.providerRef").is(refundId)),
                 new Update().pull("refunds", new org.bson.Document("providerRef", refundId)).set("status", "PAID"), UpfrontPayment.class);
     }
+    public void adjust(String id, com.agilityhub.core.shared.domain.Money due, com.agilityhub.core.shared.domain.Money paid,
+            String status, String channel, java.time.Instant paidAt, String packId) {
+        mongo.updateFirst(tenantQuery().addCriteria(Criteria.where("_id").is(id)), new Update().set("amountDue",due)
+                .set("amountPaid",paid).set("status",status).set("provider","MANUAL").set("channel",channel)
+                .set("paidAt",paidAt).set("packBalanceId",packId), UpfrontPayment.class);
+    }
     public void update(UpfrontPayment payment) {
         mongo.updateFirst(tenantQuery().addCriteria(Criteria.where("_id").is(payment.id())),new Update().set("status",payment.status())
                 .set("amountDue",payment.amountDue()).set("amountPaid",payment.amountPaid()).set("provider",payment.provider()).set("checkoutSessionId",payment.checkoutSessionId()).set("paidAt",payment.paidAt()),UpfrontPayment.class);

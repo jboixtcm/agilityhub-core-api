@@ -33,13 +33,39 @@ public class BookableClassesQuery {
     private final BookingViews views; private final PackBalancePort packs; private final InactivityPort inactivity;
     private final SingleClassChargePort charges; private final MemberActivityRowsPort activities;
     private final CacheLoads<String, ClassSessionBookingAccess.Labels> labels;
+    private final CacheLoads<String, ClassSessionBookingAccess.Labels> openingLabels;
     public BookableClassesQuery(BookingContext context, BookingMemberAccess census, MemberDogs dogs, BookableClassesCache base, BookingChecks checks,
             BookingRepository bookings, WaitlistEntryRepository waitlist, BookingViews views, PackBalancePort packs,
             InactivityPort inactivity, SingleClassChargePort charges, MemberActivityRowsPort activities, Clock clock) {
         this.context = context; this.census = census; this.dogs = dogs; this.base = base; this.checks = checks; this.bookings = bookings; this.waitlist = waitlist;
         this.views = views; this.packs = packs; this.inactivity = inactivity; this.charges = charges; this.activities = activities;
+        this.openingLabels = CacheLoads.of(Caffeine.newBuilder().maximumSize(5000).expireAfterWrite(Duration.ofMinutes(1))
+                .ticker(() -> TimeUnit.MILLISECONDS.toNanos(clock.millis())).build());
         this.labels = CacheLoads.of(Caffeine.newBuilder().maximumSize(5000).expireAfterWrite(BookableClassesCache.TTL)
                 .ticker(() -> TimeUnit.MILLISECONDS.toNanos(clock.millis())).build());
+    }
+
+    /** Prepare only descriptions. Capacity, bookings and each dog's eligibility are still read at opening. */
+    public void prepareOpening(Instant now) {
+        var weeks = context.weeks();
+        Instant opening = weeks.week(now).end();
+        if (opening.isAfter(now.plusSeconds(30))) { return; }
+        var sessions = base.sessionsForWeek(opening);
+        var ids = sessions.stream().map(ClassSessionBookingAccess.Session::id).toList();
+        for (var language : context.config().club().locales()) {
+            var locale = Locale.forLanguageTag(language);
+            try (var scope = LocaleContext.open(locale)) {
+                var values = views.classLabels(ids);
+                for (var session : sessions) {
+                    var value = values.get(session.id());
+                    if (value != null) { openingLabels.get(labelKey(session, locale), ignored -> value); }
+                }
+            }
+        }
+    }
+
+    private String labelKey(ClassSessionBookingAccess.Session session, Locale locale) {
+        return context.clubId() + ":" + session.id() + ":" + session.version() + ":" + locale.toLanguageTag();
     }
 
     public Map<String, Object> bookable(String memberId, String dogId) {
@@ -95,6 +121,11 @@ public class BookableClassesQuery {
         // R-08-14 (INC-40, E11-T10): read live, one query; a seat on an open FIFO offer of another dog is not free on 04.
         var offers = WaitlistTransitions.offeredDogs(context, waitlist, cached.classes().stream().map(ClassSessionBookingAccess.Session::id).toList(), now);
         var result = new ArrayList<Map<String, Object>>();
+        var missing = cached.classes().stream().filter(s -> s.startsAt().isAfter(now) && !taken.contains(s.id())
+                && BookingEligibility.levelAllowed(levelsEnabled, dog.levelId(), s.levelIds()))
+                .filter(s -> openingLabels.getIfPresent(labelKey(s, locale)) == null && labels.getIfPresent(labelKey(s, locale)) == null)
+                .map(ClassSessionBookingAccess.Session::id).toList();
+        var batch = missing.isEmpty() ? Map.<String,ClassSessionBookingAccess.Labels>of() : views.classLabels(missing);
         for (var s : cached.classes()) {
             if (!s.startsAt().isAfter(now) || taken.contains(s.id()) || !BookingEligibility.levelAllowed(levelsEnabled, dog.levelId(), s.levelIds())) { continue; }
             var week = weeks.week(s.startsAt()); var relative = weeks.relative(s.startsAt(), now); var date = s.startsAt().atZone(zone).toLocalDate();
@@ -119,7 +150,9 @@ public class BookableClassesQuery {
             var row = BookableRow.resolve(new BookableRow.Input(reason, relative == RelativeWeek.LATER,
                     sessionPack.isPresent() && BookingEligibility.packEmpty(new BookingEligibility.Pack(sessionPack.get().available(), sessionPack.get().expiresOn()), date),
                     limitDone, occupied >= s.capacity(), waitlistOn, s.waiting(), waitlistMax));
-            var label = labels.get(context.clubId() + ":" + s.id() + ":" + s.version() + ":" + locale.toLanguageTag(), key -> views.labels(s));
+            String key = labelKey(s, locale);
+            var label = openingLabels.getIfPresent(key);
+            if (label == null) { label = labels.get(key, ignored -> batch.containsKey(s.id()) ? batch.get(s.id()) : views.labels(s)); }
             var out = new LinkedHashMap<String, Object>();
             out.put("id", s.id()); out.put("startsAtLocal", views.local(s.startsAt())); out.put("endsAtLocal", views.local(s.endsAt()));
             out.put("description", label.description()); out.put("ringName", label.ringName()); out.put("ringColor", label.ringColor());

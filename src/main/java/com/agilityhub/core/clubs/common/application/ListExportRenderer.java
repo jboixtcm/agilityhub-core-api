@@ -29,7 +29,12 @@ public class ListExportRenderer {
         var values = new ExportValues(messages, locale, zone);
         Iterable<Map<String, Object>> formatted = () -> java.util.stream.StreamSupport.stream(rows.spliterator(), false).map(row -> {
             var cells = new LinkedHashMap<String, Object>();
-            columns.forEach(column -> cells.put(column, "accounting".equals(listKey) ? values.accounting(row.get(column), column) : Set.of("members", "dogs").contains(listKey) ? values.census(row.get(column), column) : values.text(row.get(column))));
+            columns.forEach(column -> cells.put(column, switch (listKey) {
+                case "accounting" -> values.accounting(row.get(column), column);
+                case "members", "dogs" -> values.census(row.get(column), column);
+                case "activity-registrations" -> values.registration(row.get(column), column);
+                default -> values.text(row.get(column));
+            }));
             return (Map<String, Object>) cells;
         }).iterator();
         try { write(format, club, color, listKey, columns, columns.stream().map(column -> values.label(listKey, column)).toList(), formatted, output, locale); }

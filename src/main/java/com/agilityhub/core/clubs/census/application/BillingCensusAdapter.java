@@ -140,6 +140,16 @@ public class BillingCensusAdapter implements BillingCensusAccess {
         }
         return accounts;
     }
+    @Override public Map<String, List<String>> activeDogNamesByMember(Collection<String> memberIds) {
+        var names = new LinkedHashMap<String, List<String>>();
+        if (!memberIds.isEmpty()) {
+            for (var dog : census.dogs.matching(Criteria.where("memberId").in(memberIds).and("status").is("ACTIVE"))) {
+                if (dog.name != null) { names.computeIfAbsent(dog.memberId, ignored -> new ArrayList<>()).add(dog.name); }
+            }
+            names.values().forEach(list -> list.sort(String.CASE_INSENSITIVE_ORDER));
+        }
+        return names;
+    }
     @Override public Map<String, String> dogNames(Collection<String> dogIds) {
         var names = new LinkedHashMap<String, String>();
         if (dogIds == null || dogIds.isEmpty()) { return names; }

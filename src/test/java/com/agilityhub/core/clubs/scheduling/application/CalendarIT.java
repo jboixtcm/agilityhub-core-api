@@ -158,6 +158,22 @@ class CalendarIT extends AbstractIntegrationTest {
         assertThat(ok("GET","/weeks/"+week+"/calendar?filter=ACTIVE",null).path("classes")).hasSize(2);
         assertThat(ok("GET","/weeks/"+week+"/calendar?filter=CANCELLED",null).path("classes")).hasSize(1);
     }
+    @Test void hiddenInstructorChangesReachStaffAndMixedChangesShowOnlyTheTimeToMembers() throws Exception {
+        parameter("bookings.showInstructorHoursBefore", 24, "integer");
+        String id = session("2026-08-25","18:00","plan-ring");
+        validate(id);
+        audience(id,1,0);
+        clock.setInstant(java.time.Instant.parse("2026-08-22T10:00:00Z"));
+        patch(id, Map.of("instructorIds",List.of("plan-instructor-2")));
+        dispatcher.dispatch();
+        assertThat(notifications("N-08b")).isNotEmpty().noneMatch(n -> "student-0".equals(n.getString("accountId")));
+        patch(id, Map.of("startTime","18:10","endTime","19:10","instructorIds",List.of("plan-instructor")));
+        dispatcher.dispatch();
+        var students = notifications("N-08b").stream().filter(n -> "student-0".equals(n.getString("accountId"))).toList();
+        assertThat(students).isNotEmpty();
+        assertThat(students.toString()).contains("18:10").doesNotContain("plan-instructor","Teacher");
+        assertThat(SessionProjection.instructorVisible(java.time.Instant.EPOCH,java.time.Instant.EPOCH.plusSeconds(86400),24)).isTrue();
+    }
     @Test @AuditCovers({AuditAction.CLASS_UPDATED_WITH_BOOKINGS,AuditAction.CLASS_RISK_EXEMPTION_CHANGED})
     void T_06_13_editPresenceCapacityVersionExemptionAndLocalizedChangeNotifications() throws Exception {
         modules(Module.SMS,Module.WAITLIST,Module.PACKS);String id=session("2026-08-25","18:00","plan-ring");validate(id);audience(id,3,0);

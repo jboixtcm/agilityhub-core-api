@@ -55,6 +55,11 @@ public final class BillingRequests {
     public record RefundRequest(@Schema(requiredMode = NOT_REQUIRED, description = "Partial amount; absent = what is left to refund") @Valid Money amount,
             @NotBlank @Size(max = 500) String reason) { }
     public record InvoiceCancellationRequest(@NotBlank @Size(max = 500) String reason, @NotNull Long version) { }
+    public record ManualPaymentChange(@NotNull com.agilityhub.core.payments.domain.ManualPaymentAction action,
+            @NotNull @Valid Money expectedDue, @NotNull @Valid Money expectedPaid,
+            @NotNull com.agilityhub.core.payments.domain.UpfrontStatus expectedStatus,
+            @Schema(requiredMode = NOT_REQUIRED) Money amount, @Schema(requiredMode = NOT_REQUIRED) ManualChannel channel,
+            @Schema(requiredMode = NOT_REQUIRED) LocalDate paidOn, @NotBlank @Size(max = 500) String reason) { }
     public record UpfrontPaymentRequest(@NotBlank @Schema(format = "uuid") String memberId,
             @Schema(requiredMode = NOT_REQUIRED, format = "uuid") String dogId, @NotNull UpfrontConcept concept, @NotNull @Valid Money amountDue,
             @NotNull @Valid Money amountPaid, @NotNull ManualChannel channel, @NotNull LocalDate paidAt,

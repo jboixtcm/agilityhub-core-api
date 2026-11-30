@@ -67,7 +67,8 @@ public class BillingController {
     public BillingPeriod billingPeriod(@PathVariable @Schema(pattern = BillingContracts.MONTH) String period) {
         access.tenant();
         access.month("period", period);
-        return BillingViews.period(queries.period(YearMonth.parse(period)));
+        var result = queries.period(YearMonth.parse(period));
+        return BillingViews.period(result, queries.forecastDogs(result.simulation()));
     }
 
     @PostMapping("/api/v1/billing/simulations")
@@ -89,7 +90,8 @@ public class BillingController {
     public BillingSimulation simulateBilling(@Valid @RequestBody SimulationRequest request) {
         access.tenant();
         access.month("period", request.period());
-        return BillingViews.simulation(simulations.simulate(YearMonth.parse(request.period())));
+        var result = simulations.simulate(YearMonth.parse(request.period()));
+        return BillingViews.simulation(result, queries.forecastDogs(result));
     }
 
     @PostMapping("/api/v1/billing/runs")

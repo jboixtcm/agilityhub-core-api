@@ -95,17 +95,25 @@ public class SchedulingNotificationFacts implements NotificationFactsPort {
         if (trigger.number("bookedCount", 0) == 0 || Collections.disjoint(diff.keySet(), CHANGED)) { return Optional.empty(); }
         var live = bookings.activeBookings(c.id());
         if (live.isEmpty()) { return Optional.empty(); }
-        live.forEach(b -> builder.member(new NotificationFacts.MemberSubject(b.memberId(), b.dogId(), Map.of(), NotificationSubject.booking(b.bookingId()))));
+        boolean showInstructor = !diff.containsKey("instructorIds") || SessionProjection.instructorVisible(trigger.occurredAt(), c.startsAt(),
+                context.config().get("bookings.showInstructorHoursBefore", Integer.class));
+        if (showInstructor || diff.containsKey("startTime") || diff.containsKey("ringId")) {
+            live.forEach(b -> builder.member(new NotificationFacts.MemberSubject(b.memberId(), b.dogId(), Map.of(), NotificationSubject.booking(b.bookingId()))));
+        } else { builder.noMembers(); }
         var former = new ArrayList<String>();
         if (diff.get("instructorIds") instanceof Map<?, ?> change && change.get("before") instanceof List<?> previous) { previous.forEach(id -> former.add(id.toString())); }
         builder.instructors(c.id(), former);
         var changes = new ArrayList<NotificationValues.Change>();
+        var memberChanges = new ArrayList<NotificationValues.Change>();
         for (String field : CHANGED) {
             if (diff.get(field) instanceof Map<?, ?> change) {
-                changes.add(new NotificationValues.Change("scheduling.change." + field,
-                        Map.of("before", display(field, change.get("before")), "after", display(field, change.get("after")))));
+                var entry = new NotificationValues.Change("scheduling.change." + field,
+                        Map.of("before", display(field, change.get("before")), "after", display(field, change.get("after"))));
+                changes.add(entry);
+                if (showInstructor || !field.equals("instructorIds")) { memberChanges.add(entry); }
             }
         }
+        builder.value("MEMBER", "changes", new NotificationValues.Changes(memberChanges));
         return Optional.of(builder.value("changes", new NotificationValues.Changes(changes)).build());
     }
 

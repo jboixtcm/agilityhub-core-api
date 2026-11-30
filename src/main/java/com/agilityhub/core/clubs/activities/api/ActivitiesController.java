@@ -197,6 +197,16 @@ public class ActivitiesController {
         return mutation(id,() -> service.cancel(id,request.reason(),request.adminText()),Activity.class,200);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private com.agilityhub.core.clubs.activities.application.LeagueScoreSheet leagueSheet;
+
+    @GetMapping(value = "/api/v1/activities/{id}/league-sheet", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ContractErrors({NOT_FOUND, INVALID_STATE, IMPERSONATION_DENIED})
+    @Operation(summary = "downloadLeagueScoreSheet", description = "Roles: ADMIN. Printable workbook of active entrants of the club's social league.")
+    public org.springframework.http.ResponseEntity<byte[]> downloadLeagueScoreSheet(@PathVariable String id) {
+        return org.springframework.http.ResponseEntity.ok().header("Content-Disposition", "attachment; filename=league.xlsx").body(leagueSheet.workbook(id));
+    }
+
     @GetMapping("/api/v1/activities/{id}/registrations")
     @PreAuthorize("hasAnyRole('ADMIN','INSTRUCTOR')")
     @ListContract(filterable = {"state", "origin", "registeredAt", "memberId", "id"}, sortable = {"registeredAt", "position", "memberLastName"}, paged = true, exportable = true,

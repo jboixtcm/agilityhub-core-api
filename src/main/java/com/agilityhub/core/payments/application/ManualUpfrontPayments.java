@@ -44,6 +44,63 @@ public class ManualUpfrontPayments {
                 Map.of("paymentId", id, "memberId", memberId, "concept", concept, "provider", "MANUAL", "amountPaid", paid));
         audit.recorded(id, memberId, paid); return view(payment);
     }
+    @Transactional
+    public Map<String,Object> adjust(String id, com.agilityhub.core.payments.domain.ManualPaymentAction action,
+            Money expectedDue, Money expectedPaid, String expectedStatus, Money amount,
+            com.agilityhub.core.payments.domain.ManualChannel channel, LocalDate paidOn, String reason) {
+        payments.lock(id);
+        var p = payments.findById(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        var member = census.member(p.memberId()).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+        if ("ERASED".equals(member.status())) { throw new ApiException(ErrorCode.MEMBER_ERASED); }
+        if (!p.status().equals(expectedStatus) || !p.amountDue().equals(expectedDue) || !p.amountPaid().equals(expectedPaid)) {
+            throw new ApiException(ErrorCode.STALE_VERSION);
+        }
+        if ((p.provider() != null && !"MANUAL".equals(p.provider())) || p.checkoutSessionId() != null || p.stripe() != null
+                || p.bookingId() != null || p.activityRegistrationId() != null || p.dispute() != null
+                || (p.refunds() != null && !p.refunds().isEmpty())
+                || !(action == com.agilityhub.core.payments.domain.ManualPaymentAction.REVERSE
+                    ? "PAID".equals(p.status()) || "PARTIAL".equals(p.status()) : Set.of("DUE","PARTIAL").contains(p.status()))) {
+            throw new ApiException(ErrorCode.INVALID_STATE);
+        }
+        Money due = p.amountDue(), paid = p.amountPaid();
+        String status, packId = p.packBalanceId(), method = p.channel();
+        var at = p.paidAt();
+        switch (action) {
+            case SETTLE -> {
+                if (amount == null || amount.amountMinor() <= 0 || channel == null || paidOn == null
+                        || paidOn.isAfter(local.today(TenantContext.require()))) { throw BillingContractAccess.invalid("amount"); }
+                paid = paid.plus(amount);
+                at = paidOn.atStartOfDay(local.now(TenantContext.require()).getZone()).toInstant();
+                method = channel.name();
+            }
+            case CHANGE_DUE -> {
+                if (amount == null || !due.currency().equals(amount.currency()) || amount.amountMinor() <= 0) { throw BillingContractAccess.invalid("amount"); }
+                due = amount;
+            }
+            case CANCEL -> {
+                // Keep money already received when the club waives the outstanding balance.
+                if (paid.amountMinor() > 0) { due = paid; }
+            }
+            case REVERSE -> {
+                if (packId != null) { packs.reverseUnconsumed(packId, reason); }
+                paid = new Money(0, due.currency());
+                at = null;
+            }
+        }
+        if (paid.amountMinor() > due.amountMinor()) { throw new ApiException(ErrorCode.AMOUNT_EXCEEDS_DUE); }
+        if (action == com.agilityhub.core.payments.domain.ManualPaymentAction.REVERSE ||
+                (action == com.agilityhub.core.payments.domain.ManualPaymentAction.CANCEL && paid.amountMinor() == 0)) { status = "CANCELLED"; }
+        else { status = paid.equals(due) ? "PAID" : paid.amountMinor() == 0 ? "DUE" : "PARTIAL"; }
+        if ("PACK".equals(p.concept()) && "PAID".equals(status) && packId == null) {
+            var plan = census.packPlan(p.memberId(), p.dogId());
+            packId = packs.open(p.memberId(), p.dogId(), plan, id, paidOn == null ? local.today(TenantContext.require()) : paidOn, null, null, null).id();
+        }
+        payments.adjust(id, due, paid, status, method, at, packId);
+        audit.adjusted(id, p.memberId(), reason, Map.of("operation", action.name(), "previousDue", p.amountDue(), "previousPaid", p.amountPaid(),
+                "previousStatus", p.status(), "amountDue", due, "amountPaid", paid, "status", status, "paidOn", Objects.toString(paidOn,""),
+                "channel", Objects.toString(method,"")));
+        return view(payments.findById(id).orElseThrow());
+    }
     private Map<String,Object> view(UpfrontPayment p) {
         var out = new LinkedHashMap<String,Object>();
         out.put("id", p.id()); out.put("memberId", p.memberId()); out.put("dogId", p.dogId()); out.put("concept", p.concept()); out.put("signupConcept", p.signupConcept());

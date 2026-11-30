@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
  * Base layer of `GET /me/bookable-classes` (S15 R-15-11 step 2 / S08 contract): the ACTIVE classes of the booking weeks
  * W0…W2 with their counters and no per-dog state, TTL 30 s. Owned by S08; the key is `{clubId}:{W0 key}` (the local date of
  * the current week's opening), so a new booking week never serves the previous one. E5-T06's `BookableClassesQuery`
- * reads it through {@link #get()} and adds the per-dog state on top; P1 `week-opening` calls {@link #warm()}.
+ * reads it through {@link #get()} and adds the per-dog state on top; P1 `week-opening` calls {@link #get()}.
  */
 @Service
 public class BookableClassesCache {
@@ -28,6 +28,12 @@ public class BookableClassesCache {
     }
     public static String key(String clubId, String currentWeekKey) { return clubId + ":" + currentWeekKey; }
 
+    List<ClassSessionBookingAccess.Session> sessionsForWeek(Instant at) {
+        var weeks = context.weeks();
+        var current = weeks.week(at);
+        return classes.activeBetween(current.start(), weeks.week(weeks.week(current.end()).end()).end());
+    }
+
     public Base get() {
         var weeks = context.weeks(); var current = weeks.week(clock.instant());
         return cache.get(key(context.clubId(), current.key()), key -> {
@@ -36,7 +42,5 @@ public class BookableClassesCache {
             return new Base(current.key(), current.start(), to, clock.instant(), classes.activeBetween(current.start(), to));
         });
     }
-    /** Drops the club's entries and loads the current one again. */
-    public Base warm() { invalidate(context.clubId()); return get(); }
     public void invalidate(String clubId) { cache.invalidateIf(key -> key.startsWith(clubId + ":")); }
 }

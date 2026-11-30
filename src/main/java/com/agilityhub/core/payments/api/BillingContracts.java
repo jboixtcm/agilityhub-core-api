@@ -171,7 +171,7 @@ public final class BillingContracts {
     public record PreviewLine(InvoiceLineOrigin origin, String description, Money total) { }
     @Schema(description = "A receipt of the confirmation: one the run will issue (no invoiceId or displayNumber: the keys are absent, as in S12 §6's "
             + "JSON), or a waiting manual SEPA_DD receipt with includeInNextRun the run will put into its remittance (R-12-19), with its id and number")
-    public record InvoicePreview(@Schema(format = "uuid") String memberId, String memberName, PaymentMethodType paymentMethodType,
+    public record InvoicePreview(@Schema(format = "uuid") String memberId, String memberName, List<String> dogNames, PaymentMethodType paymentMethodType,
             List<PreviewLine> lines, Money total,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(requiredMode = NOT_REQUIRED, format = "uuid", description = "Waiting receipts only") String invoiceId,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(requiredMode = NOT_REQUIRED, description = "Waiting receipts only") String displayNumber) { }

@@ -22,6 +22,10 @@ public class PaymentAudits {
     public Map<String, Object> intervention(String id, String memberId, String reason, String kind, Money amount) {
         return Map.of(kind, amount, "intervention", true);
     }
+    @Audited(action = AuditAction.UPFRONT_PAYMENT_RECORDED, entityType = "'UpfrontPayment'", entity = "#id", member = "#memberId",
+            reason = "#reason", before = "null", details = "#result")
+    public Map<String,Object> adjusted(String id, String memberId, String reason, Map<String,Object> changes) { return changes; }
+
     @Audited(action = AuditAction.UPFRONT_PAYMENT_RECORDED, entityType = "'UpfrontPayment'", entity = "#id", member = "#memberId", before = "null", details = "#result")
     public Map<String, Object> recorded(String id, String memberId, Money amount) { return Map.of("amountPaid", amount); }
 }

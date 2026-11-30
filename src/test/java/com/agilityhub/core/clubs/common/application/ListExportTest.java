@@ -54,6 +54,31 @@ class ListExportTest {
         assertThat(renderer.render("pdf", "Example", "#112233", "members", List.of("name"), List.of())).isNotEmpty();
         assertThat(renderer.render("pdf", "Example", "#112233", "members", List.of("name"), List.of(Map.of("name", "Line\nEmoji 🐕")))).isNotEmpty();
     }
+    @Test void registrationFilesUseOnlyVisibleMemberFieldsAndLocalTimes() throws Exception {
+        var renderer = new ListExportRenderer();
+        Map<String,Object> row = Map.of("member", Map.of("id","private-id","fullName","Alex Sol","dogNames",List.of("Roc","Duna"),
+                "emails",List.of("private@example.test")), "state","ACTIVE","origin","BACKOFFICE","registeredAt","2026-11-29T19:00:00Z");
+        var columns = List.of("member","state","registeredAt","origin");
+        for (String format : List.of("xlsx","pdf")) {
+            var out = new java.io.ByteArrayOutputStream();
+            renderer.renderTo(format,"Club","#333333","activity-registrations",columns,List.of(row),Locale.forLanguageTag("ca"),
+                    java.time.ZoneId.of("Europe/Madrid"),out);
+            String result;
+            if (format.equals("xlsx")) {
+                try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(out.toByteArray()))) {
+                    var data = workbook.getSheetAt(0);
+                    result = java.util.stream.StreamSupport.stream(data.spliterator(), false)
+                            .flatMap(r -> java.util.stream.StreamSupport.stream(r.spliterator(),false)).map(Object::toString)
+                            .collect(java.util.stream.Collectors.joining(" "));
+                }
+            } else {
+                try (var pdf = org.apache.pdfbox.Loader.loadPDF(out.toByteArray())) {
+                    result = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+                }
+            }
+            assertThat(result).contains("Abonat","Alex","Roc","Duna","20:00","club").doesNotContain("private-id","private@example.test","BACKOFFICE");
+        }
+    }
     @Test void Word_20261030_censusExportsHaveVisibleValuesAndTabularHeadings() throws Exception {
         var renderer = new ListExportRenderer();
         var row = Map.<String,Object>of("fullName", "Fictional Alex", "dogs", List.of(Map.of("id", "internal-dog", "name", "Duna", "photoUrl", "private-photo", "level", Map.of("id", "internal-level", "code", "A", "name", "Inici", "color", "#123456"))),

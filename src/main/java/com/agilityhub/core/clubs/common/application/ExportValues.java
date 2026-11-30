@@ -24,6 +24,26 @@ final class ExportValues {
         var format = java.text.NumberFormat.getNumberInstance(locale); format.setGroupingUsed(false);
         format.setMinimumFractionDigits(2); format.setMaximumFractionDigits(2); return format.format(number);
     }
+    String registration(Object value, String column) {
+        if (value == null) { return ""; }
+        if ("member".equals(column)) {
+            if (!(value instanceof Map<?,?> member)) { return ""; }
+            String name = text(member.get("fullName"));
+            String dogs = member.get("dogNames") instanceof List<?> names
+                    ? String.join(", ", names.stream().filter(String.class::isInstance).map(String.class::cast).toList()) : "";
+            return join(name, dogs);
+        }
+        if (Set.of("registeredAt","cancelledAt").contains(column)) {
+            try {
+                var at = value instanceof Date date ? date.toInstant() : Instant.parse(value.toString());
+                return DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", locale).withZone(zone).format(at);
+            } catch (java.time.format.DateTimeParseException ignored) { return ""; }
+        }
+        if (Set.of("state","origin","cancelReason").contains(column)) {
+            return messages.getMessage("export.registration." + column + "." + value, null, "", locale);
+        }
+        return text(value);
+    }
     String census(Object value, String column) {
         if (value instanceof List<?> list && column.equals("dogs")) {
             return String.join("; ", list.stream().map(dog -> {

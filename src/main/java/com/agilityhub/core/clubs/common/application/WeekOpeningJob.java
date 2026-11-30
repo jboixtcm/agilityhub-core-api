@@ -72,12 +72,14 @@ public class WeekOpeningJob implements Job {
         // `TrainingCounterReset` consumer below is only a second, asynchronous invalidation.
         configs.invalidate(clubId);
         grids.orderedStream().forEach(grid -> grid.invalidateClub(clubId));
-        bookable.warm();
+        // The new week has its own key. A first member may already have populated it.
+        bookable.get();
         boolean notifyParameter = Boolean.TRUE.equals(context.parameter("messaging.notifyWeekOpening", Boolean.class));
         int active = weeks.find(opening.isoWeekStart()).map(WeekOpenings.Target::activeClasses).orElse(0);
         boolean notify = notifyParameter && active > 0;
         weeks.open(opening.isoWeekStart(), opening.opensAt(), notify);
-        int audience = notify ? audience() : 0;
+        // The plan and effect share a run. N-33 resolves the live recipients again when it is delivered.
+        int audience = notify ? ((Number) item.detail().get("recipients")).intValue() : 0;
         var payload = new LinkedHashMap<String, Object>();
         payload.put("openedWeekKey", opening.openedWeekKey().toString()); payload.put("isoWeekStart", opening.isoWeekStart().toString());
         payload.put("currentWeekKey", opening.currentWeekKey().toString()); payload.put("opensAt", opening.opensAt().toString()); payload.put("notified", notify);

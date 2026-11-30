@@ -66,6 +66,15 @@ public class UpfrontPaymentsController {
                 request.channel().name(), request.paidAt(), request.reference(), request.note()), UpfrontPayment.class));
     }
 
+    @PostMapping("/api/v1/upfront-payments/{id}/adjustments")
+    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, MODULE_DISABLED, MEMBER_ERASED, STALE_VERSION, INVALID_STATE, AMOUNT_EXCEEDS_DUE, CURRENCY_MISMATCH, IDEMPOTENCY_KEY_REUSED})
+    @Operation(summary = "adjustManualUpfrontPayment", description = ROLES + "Settle or correct an existing manual payment with an audit reason. No provider charge or refund.")
+    public UpfrontPayment adjustManualUpfrontPayment(@PathVariable String id, @Valid @RequestBody ManualPaymentChange request,
+            @RequestHeader("Idempotency-Key") @Schema(format = "uuid") UUID idempotencyKey) {
+        return keyed(200, () -> mapper.convertValue(manual.adjust(id, request.action(), request.expectedDue(), request.expectedPaid(),
+                request.expectedStatus().name(), request.amount(), request.channel(), request.paidOn(), request.reason()), UpfrontPayment.class));
+    }
+
     @PostMapping("/api/v1/upfront-payments/{id}/refund")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @ContractErrors({VALIDATION_ERROR, NOT_FOUND, MODULE_DISABLED, INVALID_STATE, IDEMPOTENCY_KEY_REUSED, REFUND_EXCEEDS_PAID, CURRENCY_MISMATCH, PAYMENT_PROVIDER_NOT_ENABLED, PROVIDER_CONFIG_INVALID, RATE_LIMITED})

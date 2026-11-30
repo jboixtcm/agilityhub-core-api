@@ -191,6 +191,15 @@ public class PackBalanceService implements PackBalanceOpeningPort {
     }
 
     @Transactional
+    public void reverseUnconsumed(String id, String reason) {
+        var pack = get(id);
+        if (pack.consumed() != 0) { throw new ApiException(ErrorCode.INVALID_STATE); }
+        var next = write(pack, movement(PackMovementType.ADJUST, -pack.remaining(), null, reason), 0, 0,
+                PackBalanceState.CLOSED, pack.expiresOn(), pack.expiredAt(), pack.lowBalanceNotifiedAt());
+        publish(BillingEvent.Kind.PackAdjusted, next, null, Map.of("delta", -pack.remaining(), "reason", reason));
+    }
+
+    @Transactional
     public void expire(String id) {
         if (!enabled()) { return; }
         var pack = get(id);

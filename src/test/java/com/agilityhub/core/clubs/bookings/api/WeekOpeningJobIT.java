@@ -24,6 +24,8 @@ import static org.assertj.core.api.Assertions.*;
  */
 class WeekOpeningJobIT extends BookingFixtures {
     static final Instant OPENS = Instant.parse("2026-10-04T18:00:00Z");
+    @Autowired com.agilityhub.core.clubs.bookings.application.BookableClassesQuery bookable;
+    @Autowired com.agilityhub.core.clubs.bookings.application.BookingContext bookingContext;
     @Autowired JobRunner runner;
     @Autowired WeekOpeningJob job;
     @Autowired JobAdminService admin;
@@ -41,6 +43,20 @@ class WeekOpeningJobIT extends BookingFixtures {
         }
         mongo.updateFirst(Query.query(Criteria.where("_id").is("s08-d-idle")), new Update().set("status", "INACTIVE"), "dogs");
         clock.setInstant(OPENS);
+    }
+    @Test void preparationDoesNotReleaseTheWeekOrNotifyBeforeOpening() {
+        var target = Instant.parse("2026-10-12T16:50:00Z");
+        week("s08-week-42", "2026-10-12", "VALIDATED", "ACTIVE", "mon");
+        try (var scope = com.agilityhub.core.shared.application.TenantContext.open(CLUB)) {
+            clock.setInstant(OPENS.minusSeconds(30));
+            bookable.prepareOpening(clock.instant());
+            assertThat(bookingContext.weeks().relative(target, OPENS.minusNanos(1)).name()).isEqualTo("LATER");
+            assertThat(eventsOf("WeekOpened")).isEmpty();
+            assertThat(n33("APP")).isEmpty();
+            assertThat(mongo.findById("s08-week-42", Document.class, "weeks").get("openedAt")).isNull();
+            clock.setInstant(OPENS);
+            assertThat(bookingContext.weeks().relative(target, clock.instant()).name()).isEqualTo("NEXT");
+        }
     }
     /** The ISO week of 12-10 with the Monday classes in the given state. */
     private void week(String id, String start, String state, String sessionState, String... sessions) {

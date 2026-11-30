@@ -27,6 +27,18 @@ public class ActivityMemberAccess {
         String account = user.impersonation() == null ? user.accountId() : user.impersonation().actorAccountId();
         return access.members.matching(Criteria.where("accountId").is(account)).stream().findFirst().map(m -> map(m.bookingBlock)).orElse(Map.of());
     }
+    public record LeagueEntry(String dog, String handler) { }
+    public List<LeagueEntry> leagueEntries(Collection<String> memberIds) {
+        if (memberIds.isEmpty()) { return List.of(); }
+        var names = new HashMap<String, String>();
+        for (var member : access.members.matching(Criteria.where("_id").in(memberIds).and("erasedAt").is(null))) {
+            names.put(member.id, java.util.stream.Stream.of(member.firstName, member.lastName1, member.lastName2)
+                    .filter(part -> part != null && !part.isBlank()).collect(java.util.stream.Collectors.joining(" ")));
+        }
+        return access.dogs.matching(Criteria.where("memberId").in(names.keySet()).and("status").is("ACTIVE")).stream()
+                .map(dog -> new LeagueEntry(dog.name, dog.handlerName == null || dog.handlerName.isBlank() ? names.get(dog.memberId) : dog.handlerName))
+                .sorted(Comparator.comparing(LeagueEntry::dog, String.CASE_INSENSITIVE_ORDER).thenComparing(LeagueEntry::handler)).toList();
+    }
     public Member member(String id) {
         var m = access.members.require(id);
         return new Member(m.id,m.accountId,java.util.stream.Stream.of(m.firstName,m.lastName1,m.lastName2).filter(Objects::nonNull).collect(java.util.stream.Collectors.joining(" ")),
