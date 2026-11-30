@@ -42,6 +42,7 @@ GET /api/v1/activities/export | hasAnyRole('ADMIN') | clubs.activities.api.Activ
 GET /api/v1/activities/filter-values | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.activities.api.ActivitiesController.filterValues
 GET /api/v1/activities/{id} | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.activities.api.ActivitiesController.activity
 GET /api/v1/activities/{id}/cancellation-preview | hasAnyRole('ADMIN') | clubs.activities.api.ActivitiesController.cancellationPreview
+GET /api/v1/activities/{id}/league-sheet | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.activities.api.ActivitiesController.downloadLeagueScoreSheet
 GET /api/v1/activities/{id}/registrations | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.activities.api.ActivitiesController.registrations
 GET /api/v1/activities/{id}/ring-conflicts | hasAnyRole('ADMIN') | clubs.activities.api.ActivitiesController.ringConflicts
 GET /api/v1/activity-registrations/export | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.common.api.ExportsController.exportActivityRegistrations
@@ -411,6 +412,7 @@ POST /api/v1/test/dns | @environment.acceptsProfiles(T(org.springframework.core.
 POST /api/v1/training-bookings | hasRole('MEMBER') | clubs.training.api.TrainingController.bookTraining
 POST /api/v1/training-bookings/{id}/cancellation | hasRole('MEMBER') | clubs.training.api.TrainingController.cancelTraining
 POST /api/v1/upfront-payments | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.UpfrontPaymentsController.recordUpfrontPayment
+POST /api/v1/upfront-payments/{id}/adjustments | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.UpfrontPaymentsController.adjustManualUpfrontPayment
 POST /api/v1/upfront-payments/{id}/refund | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.UpfrontPaymentsController.refundUpfrontPayment
 POST /api/v1/waitlist-entries | hasRole('MEMBER') | clubs.bookings.api.BookingsController.joinWaitlist
 POST /api/v1/waitlist-entries/{id}/cancellation | (hasRole('ADMIN') and principal.claims['imp'] != true) or (hasRole('MEMBER')) | clubs.bookings.api.BookingsController.leaveWaitlist

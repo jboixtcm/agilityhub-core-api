@@ -200,7 +200,7 @@ public class ActivitiesController {
     @org.springframework.beans.factory.annotation.Autowired private com.agilityhub.core.clubs.activities.application.LeagueScoreSheet leagueSheet;
 
     @GetMapping(value = "/api/v1/activities/{id}/league-sheet", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and principal.claims['imp'] != true")
     @ContractErrors({NOT_FOUND, INVALID_STATE, IMPERSONATION_DENIED})
     @Operation(summary = "downloadLeagueScoreSheet", description = "Roles: ADMIN. Printable workbook of active entrants of the club's social league.")
     public org.springframework.http.ResponseEntity<byte[]> downloadLeagueScoreSheet(@PathVariable String id) {
