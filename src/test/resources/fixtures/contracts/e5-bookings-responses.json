@@ -24,7 +24,7 @@
       {"id": "d3", "name": "Toby", "levelName": "B", "own": false, "ownerFirstName": "Joan Antoni"}
     ],
     "pack": {"planName": "Pack 10", "sessionsTotal": 10, "consumed": 6, "available": 4, "expiresOn": "2026-11-12", "state": "ACTIVE"},
-    "activities": [{"id": "a2", "title": "Seminari de handling", "startsAtLocal": "2026-09-12T09:00", "freeSeats": 6}],
+    "activities": [{"id": "a2", "title": "Seminari de handling", "startsAtLocal": "2026-09-12T09:00", "freeSeats": 6, "rowState": "OPEN", "startTime": "09:00", "endTime": "13:00", "waiting": 0}],
     "classes": [
       {"id": "c1", "startsAtLocal": "2026-10-07T18:50", "endsAtLocal": "2026-10-07T19:50", "description": "B+C", "ringName": "Central", "ringColor": "#8FCE8F", "week": "CURRENT", "state": "BOOKABLE", "freeSeats": 2, "waiting": 0, "waitlistMax": 3},
       {"id": "c2", "startsAtLocal": "2026-10-08T20:00", "description": "C+D", "ringName": "Carretera", "week": "CURRENT", "state": "WAITLIST_OPEN", "freeSeats": 0, "waiting": 1, "waitlistMax": 3},
