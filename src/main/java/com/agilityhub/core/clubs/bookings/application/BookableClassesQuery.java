@@ -73,7 +73,8 @@ public class BookableClassesQuery {
         var chips = dogs.chips(memberId);
         var chip = select(chips, dogId, member.lastDogForClass());
         var dog = chip.dog();
-        var owner = census.member(dog.memberId()).orElseThrow(() -> new ApiException(ErrorCode.DOG_NOT_ACCESSIBLE));
+        var owner = member.id().equals(dog.memberId()) ? member
+                : census.member(dog.memberId()).orElseThrow(() -> new ApiException(ErrorCode.DOG_NOT_ACCESSIBLE));
         var now = context.now(); var zone = context.zone(); var today = now.atZone(zone).toLocalDate();
         var out = new LinkedHashMap<String, Object>();
         out.put("dog", BookingViews.map("id", dog.id(), "name", dog.name(), "sex", dog.sex(), "levelId", dog.levelId(), "levelName", chip.levelName(), "own", chip.own()));
@@ -88,7 +89,8 @@ public class BookableClassesQuery {
         out.put("bookingBlock", blocked == null ? null : Map.of("reason", Objects.toString(blocked.blockReason(), "")));
         // S08 §9: with ACTIVITIES off screen 04 has no «Activitats» block at all, so it is absent like `pack` and `singleClass`.
         out.put("activities", com.agilityhub.core.shared.application.CurrentUser.bookingsOnly() || !context.enabled(Module.ACTIVITIES) ? null : activities.bookable(memberId, dog.id()).stream()
-                .map(a -> BookingViews.map("id", a.id(), "title", a.title(), "startsAtLocal", a.startsAtLocal(), "freeSeats", a.freeSeats())).toList());
+                .map(a -> BookingViews.map("id", a.id(), "title", a.title(), "startsAtLocal", a.startsAtLocal(), "freeSeats", a.freeSeats(),
+                        "rowState", a.rowState(), "startTime", a.startTime(), "endTime", a.endTime(), "waiting", a.waiting())).toList());
         out.put("classes", classes(dog, owner, blocked != null, pack, terms, now));
         return out;
     }

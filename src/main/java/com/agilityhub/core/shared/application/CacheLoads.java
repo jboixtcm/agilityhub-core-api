@@ -1,6 +1,9 @@
 package com.agilityhub.core.shared.application;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -19,6 +22,8 @@ import java.util.function.Predicate;
  * between the two is still seen. The caller of such a load gets the value it read; the next caller loads again.
  */
 public final class CacheLoads<K, V> {
+    private record Load<K>(K key, long generation) { }
+    private final ConcurrentHashMap<Load<K>, CompletableFuture<V>> inFlight = new ConcurrentHashMap<>();
     private final Cache<K, V> cache;
     private final AtomicLong generation = new AtomicLong();
     private CacheLoads(Cache<K, V> cache) { this.cache = cache; }
@@ -29,10 +34,37 @@ public final class CacheLoads<K, V> {
         if (cached != null) { return cached; }
         long started = generation.get();
         V loaded = loader.apply(key);
-        if (loaded == null) { return null; }
+        if (loaded == null || generation.get() != started) { return loaded; }
         cache.put(key, loaded);
         if (generation.get() != started) { cache.asMap().remove(key, loaded); }
         return loaded;
+    }
+    /** Share one concurrent read for a key. An invalidation starts a new generation even while the old read is running. */
+    public V getShared(K key, Function<? super K, ? extends V> loader) {
+        V cached = cache.getIfPresent(key);
+        if (cached != null) { return cached; }
+        var load = new Load<>(key, generation.get());
+        var completion = new CompletableFuture<V>();
+        var pending = inFlight.putIfAbsent(load, completion);
+        if (pending != null) {
+            try { return pending.join(); }
+            catch (CompletionException failure) {
+                if (failure.getCause() instanceof RuntimeException cause) { throw cause; }
+                if (failure.getCause() instanceof Error cause) { throw cause; }
+                throw failure;
+            }
+        }
+        try {
+            // No database I/O inside a map lock. Check the cache again in case the previous reader has just finished.
+            V result = get(key, loader);
+            completion.complete(result);
+            return result;
+        } catch (RuntimeException | Error failure) {
+            completion.completeExceptionally(failure);
+            throw failure;
+        } finally {
+            inFlight.remove(load, completion);
+        }
     }
     public V getIfPresent(K key) { return cache.getIfPresent(key); }
     public void invalidate(K key) { generation.incrementAndGet(); cache.invalidate(key); }

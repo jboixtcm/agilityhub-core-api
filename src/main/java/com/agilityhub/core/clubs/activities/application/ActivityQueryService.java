@@ -20,9 +20,15 @@ public class ActivityQueryService implements ActivityTitlePort {
     }
     public List<Map<String,Object>> bookableFor(String memberId,String dogId) {
         if(!context.enabled(Module.ACTIVITIES)) return List.of();
-        var member=context.eligibility(memberId); var existing=registrations.forMember(memberId).stream().filter(r -> r.state()!=RegistrationState.CANCELLED).map(ActivityRegistration::activityId).collect(java.util.stream.Collectors.toSet());
-        return activities.findAll().stream().filter(a -> projection.open(a) && !existing.contains(a.id()))
-                .filter(a -> ActivityEligibility.admitted(member.dogs(),a.levelIds(),context.levels(),dogId))
+        return bookableFor(memberId, dogId, registrations.forMember(memberId));
+    }
+    private List<Map<String,Object>> bookableFor(String memberId, String dogId, List<ActivityRegistration> memberRegistrations) {
+        var existing = memberRegistrations.stream().filter(r -> r.state() != RegistrationState.CANCELLED)
+                .map(ActivityRegistration::activityId).collect(java.util.stream.Collectors.toSet());
+        var open = activities.published().stream().filter(a -> projection.open(a) && !existing.contains(a.id())).toList();
+        if (open.isEmpty()) { return List.of(); }
+        var member = context.eligibility(memberId);
+        return open.stream().filter(a -> ActivityEligibility.admitted(member.dogs(), a.levelIds(), context.levels(), dogId))
                 .sorted(Comparator.comparing(a -> context.times(a).startsAt())).map(a -> row(a,member,dogId)).toList();
     }
     private Map<String,Object> row(Activity a,ActivityEligibility.Member member,String dogId) {
@@ -36,9 +42,9 @@ public class ActivityQueryService implements ActivityTitlePort {
     public List<Map<String,Object>> liveRegistrationsFor(String memberId) {
         if(!context.enabled(Module.ACTIVITIES)) return List.of();
         var result=new ArrayList<Map<String,Object>>();
-        for(var r:registrations.forMember(memberId)) {
-            var a=activities.require(r.activityId());
-            if(r.state()==RegistrationState.CANCELLED || !context.times(a).endsAt().isAfter(context.clock.instant())) continue;
+        for (var entry : upcoming(registrations.forMember(memberId)).entrySet()) {
+            var r = entry.getKey();
+            var a = entry.getValue();
             var times=context.times(a); result.add(object("type","ACTIVITY","id",r.id(),"activityId",a.id(),"state",r.state()==RegistrationState.ACTIVE?"REGISTERED":"WAITLISTED",
                     "title",projection.title(a),"startsAt",times.startsAt(),"startsAtLocal",projection.local(times.startsAt()),"endsAtLocal",projection.endsAtLocal(a),"ringName",projection.place(a),"dogId",null));
         }
@@ -62,23 +68,34 @@ public class ActivityQueryService implements ActivityTitlePort {
     @Override public Map<String,String> titles(Collection<String> ids,Locale locale) {
         if(!context.enabled(Module.ACTIVITIES)) return Map.of();
         try(var language=LocaleContext.open(locale)) {
-            var result=new LinkedHashMap<String,String>(); activities.findAll().stream().filter(a -> ids.contains(a.id())).forEach(a -> result.put(a.id(),projection.title(a))); return result;
+            var result=new LinkedHashMap<String,String>(); activities.byIds(ids).forEach(a -> result.put(a.id(),projection.title(a))); return result;
         }
+    }
+    private Map<ActivityRegistration, Activity> upcoming(List<ActivityRegistration> registrations) {
+        var live = registrations.stream().filter(r -> r.state() != RegistrationState.CANCELLED).toList();
+        var byId = new HashMap<String, Activity>();
+        activities.byIds(live.stream().map(ActivityRegistration::activityId).distinct().toList()).forEach(a -> byId.put(a.id(), a));
+        var result = new LinkedHashMap<ActivityRegistration, Activity>();
+        var now = context.clock.instant();
+        for (var registration : live) {
+            var activity = byId.get(registration.activityId());
+            if (activity == null) { throw new ApiException(ErrorCode.NOT_FOUND); }
+            if (context.times(activity).endsAt().isAfter(now)) { result.put(registration, activity); }
+        }
+        return result;
     }
     public Map<String,Object> mine(String dogId) {
         context.require(); String memberId=context.members.me();
         if(dogId!=null) try { dogs.requireDog(dogId,true,false); } catch(ApiException denied) { throw new ApiException(ErrorCode.DOG_NOT_ACCESSIBLE); }
-        var live=new LinkedHashMap<ActivityRegistration,Activity>();
-        for(var r:registrations.forMember(memberId)) if(r.state()!=RegistrationState.CANCELLED) {
-            var a=activities.require(r.activityId()); if(context.times(a).endsAt().isAfter(context.clock.instant())) live.put(r,a);
-        }
+        var memberRegistrations = registrations.forMember(memberId);
+        var live = upcoming(memberRegistrations);
         // R-07-08 (E5-T22, review E5-T20 #5): the waiting ranks of every listed activity in one read, not one read per waiting row.
         var ranks=projection.waitlistRanks(live.keySet().stream().filter(r -> r.state()==RegistrationState.WAITLISTED).map(ActivityRegistration::activityId).toList());
         var mine=new ArrayList<Map<String,Object>>();
         live.forEach((r,a) -> {
             var row=new LinkedHashMap<>(projection.registration(r,a,ranks.getOrDefault(a.id(),Map.of()))); row.remove("memberId"); row.remove("registeredBy"); row.remove("impersonation"); mine.add(row);
         });
-        return object("bookable",bookableFor(memberId,dogId),"mine",mine);
+        return object("bookable",bookableFor(memberId,dogId,memberRegistrations),"mine",mine);
     }
     public Map<String,Object> detail(String id) {
         context.require(); var a=activities.require(id);

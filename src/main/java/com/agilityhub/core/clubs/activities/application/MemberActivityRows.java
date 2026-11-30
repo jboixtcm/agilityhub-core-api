@@ -18,6 +18,7 @@ public class MemberActivityRows implements MemberActivityRowsPort {
     }
     @Override public List<Bookable> bookable(String memberId, String dogId) {
         return queries.bookableFor(memberId, dogId).stream().map(r -> new Bookable(r.get("id").toString(), Objects.toString(r.get("title"), ""),
-                r.get("startsAtLocal").toString(), (Integer) r.get("freeSeats"))).toList();
+                r.get("startsAtLocal").toString(), (Integer) r.get("freeSeats"), r.get("rowState").toString(),
+                (String) r.get("startTime"), (String) r.get("endTime"), ((Number) r.get("waiting")).intValue())).toList();
     }
 }

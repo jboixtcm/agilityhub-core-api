@@ -10,6 +10,12 @@ import static org.springframework.data.domain.Sort.Direction.ASC;
 @Repository
 public class ActivityRepository extends TenantRepository<Activity> {
     public ActivityRepository(MongoTemplate mongo) { super(mongo, Activity.class); }
+    public java.util.List<Activity> byIds(java.util.Collection<String> ids) {
+        return ids.isEmpty() ? java.util.List.of() : mongo.find(tenantQuery().addCriteria(Criteria.where("_id").in(ids)), Activity.class);
+    }
+    public java.util.List<Activity> published() {
+        return mongo.find(tenantQuery().addCriteria(Criteria.where("state").is(com.agilityhub.core.clubs.activities.domain.ActivityState.PUBLISHED)), Activity.class);
+    }
     public java.util.Optional<Activity> findBySlug(String slug) {
         return java.util.Optional.ofNullable(mongo.findOne(tenantQuery().addCriteria(Criteria.where("slug").is(slug)), Activity.class));
     }

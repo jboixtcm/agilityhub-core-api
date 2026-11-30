@@ -2271,6 +2271,9 @@
       },
       "BookableActivity" : {
         "properties" : {
+          "endTime" : {
+            "type" : [ "string", "null" ]
+          },
           "freeSeats" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -2278,15 +2281,26 @@
           "id" : {
             "type" : "string"
           },
+          "rowState" : {
+            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE" ],
+            "type" : "string"
+          },
+          "startTime" : {
+            "type" : [ "string", "null" ]
+          },
           "startsAtLocal" : {
             "description" : "Club-local date-time YYYY-MM-DDTHH:mm",
             "type" : "string"
           },
           "title" : {
             "type" : "string"
+          },
+          "waiting" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "id", "startsAtLocal", "title" ],
+        "required" : [ "id", "rowState", "startsAtLocal", "title", "waiting" ],
         "type" : "object"
       },
       "BookableClass" : {

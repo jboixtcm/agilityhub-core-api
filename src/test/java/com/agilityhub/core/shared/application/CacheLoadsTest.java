@@ -16,6 +16,43 @@ class CacheLoadsTest {
         assertThat(cache.getIfPresent("a")).isEqualTo("a1");
         assertThat(loads).hasValue(1);
     }
+    @Test void concurrentReadersShareOneWeekLoadAndInvalidationCanStartANewOne() throws Exception {
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var joining = new java.util.concurrent.CountDownLatch(12);
+        try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var leader = executor.submit(() -> cache.getShared("club:week", k -> {
+                loads.incrementAndGet();
+                entered.countDown();
+                try { release.await(); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+                return "week";
+            }));
+            try {
+                assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                var results = new java.util.ArrayList<java.util.concurrent.Future<String>>();
+                for (int i = 0; i < 12; i++) {
+                    results.add(executor.submit(() -> {
+                        joining.countDown();
+                        return cache.getShared("club:week", k -> { loads.incrementAndGet(); return "week"; });
+                    }));
+                }
+                assertThat(joining.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                release.countDown();
+                assertThat(leader.get()).isEqualTo("week");
+                for (var result : results) { assertThat(result.get()).isEqualTo("week"); }
+                assertThat(loads).hasValue(1);
+            } finally { release.countDown(); }
+        }
+        cache.invalidate("club:week");
+        assertThatThrownBy(() -> cache.getShared("club:week", k -> { throw new IllegalStateException("retry"); }))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(cache.getShared("club:week", k -> {
+            cache.invalidate(k);
+            assertThat(cache.getShared(k, fresh -> "fresh")).isEqualTo("fresh");
+            return "old";
+        })).isEqualTo("old");
+        assertThat(cache.getIfPresent("club:week")).isEqualTo("fresh");
+    }
     @Test void aNullLoadIsReturnedAndNotCached() {
         assertThat(cache.get("a", key -> null)).isNull();
         assertThat(cache.getIfPresent("a")).isNull();

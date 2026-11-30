@@ -69,7 +69,10 @@ public final class BookingContracts {
     public record SingleClassTerms(ChargeMode chargeMode, Money pricePerClass) { }
     public record BookingBlockNotice(String reason) { }
     public record BookableActivity(String id, String title, @Schema(description = LOCAL) String startsAtLocal,
-            @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer freeSeats) { }
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer freeSeats,
+            @Schema(allowableValues = {"OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE"}) String rowState,
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String startTime,
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String endTime, int waiting) { }
     public record BookableClass(String id, @Schema(description = LOCAL) String startsAtLocal,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = LOCAL) String endsAtLocal, String description,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String ringName,
