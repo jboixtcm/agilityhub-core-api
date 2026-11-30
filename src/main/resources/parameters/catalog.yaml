@@ -79,6 +79,19 @@ parameters:
     restartRequired: false
     documentType: "bool"
     documentDefault: "true"
+  - key: "signup.recurringCardEnabled"
+    type: "bool"
+    default: true
+    block: "signup"
+    labelKey: "admin-settings:param.signup.recurringCardEnabled.label"
+    helpKey: "admin-settings:param.signup.recurringCardEnabled.help"
+    constraints: {}
+    modules: []
+    scope: "club"
+    editableBy: "CLUB"
+    restartRequired: false
+    documentType: "bool"
+    documentDefault: "true"
   - key: "signup.pendingExpiryDays"
     type: "int"
     default: 30

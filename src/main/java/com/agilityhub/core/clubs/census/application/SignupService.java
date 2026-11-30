@@ -375,7 +375,7 @@ public class SignupService implements SignupPaymentAccess {
         if(!billing()) { if(raw.get("iban")!=null) throw invalid("payment.iban","MODULE_DISABLED");return null; }
         String type=string(raw.get("type"));
         String provider=PaymentProviderFlags.provider(type);
-        if(provider==null || ("STRIPE".equals(provider) && !access.currentConfig().signupCardEnabled()) || !settings.assignableProvider(provider)) throw new ApiException(ErrorCode.PAYMENT_METHOD_NOT_AVAILABLE);
+        if(provider==null || ("STRIPE".equals(provider) && !access.currentConfig().signupRecurringCardEnabled()) || !settings.assignableProvider(provider)) throw new ApiException(ErrorCode.PAYMENT_METHOD_NOT_AVAILABLE);
         var result=object("type",type);
         if(type.equals("SEPA_DD")) {
             String iban=string(raw.get("iban"));if(iban!=null) iban=iban.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
@@ -741,7 +741,7 @@ public class SignupService implements SignupPaymentAccess {
     }
     /** R-04-10 (E3-T14): the methods of the club's enabled providers, in the configured order; `payment(...)` accepts only these. */
     private List<String> offeredMethods() {
-        return settings.providers().stream().filter(provider -> !"STRIPE".equals(provider) || access.config().signupCardEnabled()).map(PaymentProviderFlags::method).filter(Objects::nonNull).toList();
+        return settings.providers().stream().filter(provider -> !"STRIPE".equals(provider) || access.config().signupRecurringCardEnabled()).map(PaymentProviderFlags::method).filter(Objects::nonNull).toList();
     }
     /**
      * The D2 method selector (R-04-19, web E3-W07 round 2): what D2 may assign is what `GET /signup` offers. The applicant's

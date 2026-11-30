@@ -16,6 +16,7 @@ Tipus: `int` · `bool` · `enum` · `time` (HH:mm local) · `duration` (minuts) 
 | Clau | Tipus | Cànic | Notes |
 |---|---|---|---|
 | `signup.cardEnabled` | bool | true | Permet la targeta als pagaments de l’alta quan Stripe està habilitat. |
+| `signup.recurringCardEnabled` | bool | true | Permet assignar la targeta a les quotes mensuals durant l’alta si la targeta està habilitada. |
 | `signup.enabled` | bool | true | tanca el formulari públic (mostra `signup.text.closed`) |
 | `signup.pendingExpiryDays` | int | 30 | PAR-17: recordatori a l'admin, no esborra |
 | `signup.requireDogDocumentAtSignup` | bool | false | la cartilla no bloqueja l'alta (R24-08) |

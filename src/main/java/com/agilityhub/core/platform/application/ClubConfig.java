@@ -32,6 +32,9 @@ public record ClubConfig(ClubView club, Map<String, Object> parameters, Set<Modu
         return type.cast(value);
     }
     public boolean signupCardEnabled() { return !Boolean.FALSE.equals(parameters.get("signup.cardEnabled")); }
+    public boolean signupRecurringCardEnabled() {
+        return signupCardEnabled() && !Boolean.FALSE.equals(parameters.get("signup.recurringCardEnabled"));
+    }
     public Integer sepaLeadBusinessDays() {
         return parameters.containsKey("billing.sepa.leadBusinessDays") ? get("billing.sepa.leadBusinessDays", Integer.class) : null;
     }

@@ -122,6 +122,19 @@ class SignupPaymentMethodsIT extends AbstractIntegrationTest {
             }
         }
     }
+    @Test void clubCanKeepCardForTheInitialChargeOnly() throws Exception {
+        providers(new Document("SEPA_XML",enabled(true)).append("MANUAL",enabled(true)).append("STRIPE",enabled(true)));
+        mongo.insert(new Parameter(UUID.randomUUID().toString(), club, "signup.recurringCardEnabled", false,
+                "bool", "club", null, List.of(), 0L, clock.instant()));
+        configs.invalidate(club);
+        assertThat(offered("ca")).containsExactly("SEPA_DD", "MANUAL");
+        var config = result(get("/api/v1/signup").header("Host",host), 200);
+        assertThat(config.path("initialPaymentMethods")).extracting(JsonNode::asText).contains("CARD");
+        assertThat(submit(request("CARD"),422).path("code").asText()).isEqualTo("PAYMENT_METHOD_NOT_AVAILABLE");
+        var body = request("SEPA_DD");
+        ((ObjectNode) body.get("payment")).put("initialMethod", "CARD");
+        assertThat(submit(body,201).at("/checkout/required").asBoolean()).isTrue();
+    }
     @Test void cardDisabledAtSignupRejectsStaleRequestsWhileManualPaymentsWork() throws Exception {
         providers(new Document("SEPA_XML",enabled(true)).append("MANUAL",enabled(true)).append("STRIPE",enabled(true)));
         mongo.insert(new Parameter(UUID.randomUUID().toString(), club, "signup.cardEnabled", false,
