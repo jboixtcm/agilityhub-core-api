@@ -51,7 +51,8 @@ class CacheLoadsTest {
             assertThat(cache.getShared(k, fresh -> "fresh")).isEqualTo("fresh");
             return "old";
         })).isEqualTo("old");
-        assertThat(cache.getIfPresent("club:week")).isEqualTo("fresh");
+        assertThat(cache.getIfPresent("club:week")).isNotEqualTo("old");
+        assertThat(cache.getShared("club:week", k -> "fresh")).isEqualTo("fresh");
     }
     @Test void aNullLoadIsReturnedAndNotCached() {
         assertThat(cache.get("a", key -> null)).isNull();

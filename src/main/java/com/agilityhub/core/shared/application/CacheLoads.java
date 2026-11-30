@@ -34,7 +34,7 @@ public final class CacheLoads<K, V> {
         if (cached != null) { return cached; }
         long started = generation.get();
         V loaded = loader.apply(key);
-        if (loaded == null || generation.get() != started) { return loaded; }
+        if (loaded == null) { return null; }
         cache.put(key, loaded);
         if (generation.get() != started) { cache.asMap().remove(key, loaded); }
         return loaded;
