@@ -60,7 +60,11 @@ public final class BookingContracts {
             @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "Only with PACKS and a PACK plan") PackCard pack,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "Only with SINGLE_CLASS and a SINGLE_CLASS plan") SingleClassTerms singleClass,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) BookingBlockNotice bookingBlock,
-            @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "Absent (null) without ACTIVITIES (S08 §9)") List<BookableActivity> activities, List<BookableClass> classes) { }
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "Absent (null) without ACTIVITIES (S08 §9)") List<BookableActivity> activities, List<BookableClass> classes,
+            @Schema(requiredMode = NOT_REQUIRED, description = "Selected dog's upcoming live waiting entries, including notified offers. Only with WAITLIST.")
+            List<WaitlistedClass> waitlistedClasses) { }
+    public record WaitlistedClass(String id, String waitlistEntryId, @Schema(description = LOCAL) String startsAtLocal, String description,
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String ringColor) { }
     public record BookableDog(String id, String name, @Schema(allowableValues = {"MALE", "FEMALE"}) String sex,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String levelId,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String levelName, boolean own) { }
@@ -70,7 +74,7 @@ public final class BookingContracts {
     public record BookingBlockNotice(String reason) { }
     public record BookableActivity(String id, String title, @Schema(description = LOCAL) String startsAtLocal,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer freeSeats,
-            @Schema(allowableValues = {"OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE"}) String rowState,
+            @Schema(allowableValues = {"OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "WAITLISTED", "REGISTERED"}) String rowState,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String startTime,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String endTime, int waiting) { }
     public record BookableClass(String id, @Schema(description = LOCAL) String startsAtLocal,

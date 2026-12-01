@@ -2282,7 +2282,7 @@
             "type" : "string"
           },
           "rowState" : {
-            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE" ],
+            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "WAITLISTED", "REGISTERED" ],
             "type" : "string"
           },
           "startTime" : {
@@ -2415,6 +2415,13 @@
               "type" : "null"
             } ],
             "description" : "Only with SINGLE_CLASS and a SINGLE_CLASS plan"
+          },
+          "waitlistedClasses" : {
+            "description" : "Selected dog's upcoming live waiting entries, including notified offers. Only with WAITLIST.",
+            "items" : {
+              "$ref" : "#/components/schemas/WaitlistedClass"
+            },
+            "type" : "array"
           }
         },
         "required" : [ "classes", "dog", "dogs" ],
@@ -26208,6 +26215,28 @@
           }
         },
         "required" : [ "scope" ],
+        "type" : "object"
+      },
+      "WaitlistedClass" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ringColor" : {
+            "type" : [ "string", "null" ]
+          },
+          "startsAtLocal" : {
+            "description" : "Club-local date-time YYYY-MM-DDTHH:mm",
+            "type" : "string"
+          },
+          "waitlistEntryId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "startsAtLocal", "waitlistEntryId" ],
         "type" : "object"
       },
       "Week" : {

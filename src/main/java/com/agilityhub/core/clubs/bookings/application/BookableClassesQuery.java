@@ -91,7 +91,17 @@ public class BookableClassesQuery {
         out.put("activities", com.agilityhub.core.shared.application.CurrentUser.bookingsOnly() || !context.enabled(Module.ACTIVITIES) ? null : activities.bookable(memberId, dog.id()).stream()
                 .map(a -> BookingViews.map("id", a.id(), "title", a.title(), "startsAtLocal", a.startsAtLocal(), "freeSeats", a.freeSeats(),
                         "rowState", a.rowState(), "startTime", a.startTime(), "endTime", a.endTime(), "waiting", a.waiting())).toList());
-        out.put("classes", classes(dog, owner, blocked != null, pack, terms, now));
+        var entries = waitlist.liveForDogs(List.of(dog.id()), now);
+        out.put("classes", classes(dog, owner, blocked != null, pack, terms, now, entries));
+        if (context.enabled(Module.WAITLIST)) {
+            var visibleEntries = entries.stream().filter(entry -> owner.id().equals(entry.memberId())).toList();
+            var waitingLabels = views.classLabels(visibleEntries.stream().map(WaitlistEntry::classSessionId).toList());
+            out.put("waitlistedClasses", visibleEntries.stream().map(entry -> {
+                var label = waitingLabels.get(entry.classSessionId());
+                return BookingViews.map("id", entry.classSessionId(), "waitlistEntryId", entry.id(), "startsAtLocal", views.local(entry.classStartsAt()),
+                        "description", label == null ? "" : label.description(), "ringColor", label == null ? null : label.ringColor());
+            }).toList());
+        }
         return out;
     }
 
@@ -103,7 +113,7 @@ public class BookableClassesQuery {
     }
 
     private List<Map<String, Object>> classes(BookingMemberAccess.Dog dog, BookingMemberAccess.Member owner, boolean blocked, Optional<PackBalancePort.Balance> pack,
-            Optional<SingleClassChargePort.Terms> terms, Instant now) {
+            Optional<SingleClassChargePort.Terms> terms, Instant now, List<WaitlistEntry> entries) {
         var cached = base.get(); var weeks = context.weeks(); var zone = context.zone(); var locale = LocaleContext.current();
         var taken = new HashSet<String>();
         bookings.forDogs(List.of(dog.id()), BookingRepository.LIVE, now, cached.to()).forEach(b -> taken.add(b.classSessionId()));
@@ -111,7 +121,7 @@ public class BookableClassesQuery {
         bookings.forDogs(List.of(dog.id()), List.of(BookingState.CANCELLED_LATE), now, cached.to()).stream()
                 .filter(b -> b.cancelReason() == BookingCancelReason.MEMBER && owner.id().equals(b.memberId()))
                 .forEach(b -> lateCancellations.add(b.classSessionId()));
-        var ownQueue = waitlist.liveForDogs(List.of(dog.id()), now).stream()
+        var ownQueue = entries.stream()
                 .collect(java.util.stream.Collectors.toMap(WaitlistEntry::classSessionId, e -> e));
         boolean levelsEnabled = context.flag("levels.enabled"), waitlistOn = context.enabled(Module.WAITLIST), inactivityOn = context.enabled(Module.INACTIVITY);
         int waitlistMax = context.integer("waitlist.maxPerClass");

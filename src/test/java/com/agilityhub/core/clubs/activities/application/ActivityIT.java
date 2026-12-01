@@ -125,7 +125,13 @@ class ActivityIT extends ActivityFixtures {
     }
     @Test void T_07_15_cancellationAndCapacityGrowthPromoteFifoOnlyWithinDeadline() throws Exception {
         String id=published(1,false).path("id").asText(); var first=register(id,"m0",false,201); for(int i=1;i<4;i++) register(id,"m"+i,true,201);
+        try(var tenant=TenantContext.open(CLUB)) {
+            assertThat(queries.bookableFor("m1",null)).anySatisfy(row -> assertThat(row).containsEntry("id",id).containsEntry("rowState","WAITLISTED"));
+        }
         call("POST","/activity-registrations/"+first.path("id").asText()+"/cancellation",Map.of(),"m0","MEMBER",200);
+        try(var tenant=TenantContext.open(CLUB)) {
+            assertThat(queries.bookableFor("m1",null)).anySatisfy(row -> assertThat(row).containsEntry("id",id).containsEntry("rowState","REGISTERED"));
+        }
         try(var tenant=TenantContext.open(CLUB)) {
             assertThat(registrations.live(id).stream().filter(r -> r.state()==RegistrationState.ACTIVE).map(ActivityRegistration::memberId)).containsExactly("m1");
             var promoted=registrations.forMember("m1").getFirst(); assertThat(promoted.promotedAt()).isEqualTo(clock.instant()); assertThat(promoted.position()).isNull();

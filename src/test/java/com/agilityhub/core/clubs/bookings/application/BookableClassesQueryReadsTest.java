@@ -76,7 +76,7 @@ class BookableClassesQueryReadsTest {
                 null, "ca", "laura@example.test", List.of());
 
         List<Map<String, Object>> rows = ReflectionTestUtils.invokeMethod(query, "classes", dog, owner, false,
-                Optional.<PackBalancePort.Balance>empty(), Optional.<SingleClassChargePort.Terms>empty(), NOW);
+                Optional.<PackBalancePort.Balance>empty(), Optional.<SingleClassChargePort.Terms>empty(), NOW, List.of());
 
         assertThat(rows).extracting(row -> row.get("id"), row -> row.get("notBookableReason")).containsExactly(
                 tuple("class-1", BookableRow.NotBookable.INACTIVITY), tuple("class-2", BookableRow.NotBookable.INACTIVITY),

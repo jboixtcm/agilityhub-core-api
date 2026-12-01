@@ -318,7 +318,8 @@ class MemberAggregatesIT extends BookingFixtures {
         assertThat(list.path("activities")).extracting(a -> a.path("title").asText() + ":" + a.path("startsAtLocal").asText() + ":" + a.path("freeSeats").asInt())
                 .containsExactly("Torneig fictici:2026-10-10T18:30:20");
         activity("s08-mine", "2026-10-11", "s08-m-laura");
-        assertThat(bookable("laura", "s08-d-duna", 200).path("activities")).extracting(a -> a.path("id").asText()).containsExactly("s08-open");
+        assertThat(bookable("laura", "s08-d-duna", 200).path("activities")).extracting(a -> a.path("id").asText() + ":" + a.path("rowState").asText())
+                .containsExactly("s08-open:OPEN", "s08-mine:REGISTERED");
     }
 
     @Test void T_08_26_aggregatesAreMemberOnlyAndTenantScoped() throws Exception {

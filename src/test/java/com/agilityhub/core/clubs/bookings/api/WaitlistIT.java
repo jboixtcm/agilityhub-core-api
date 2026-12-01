@@ -233,6 +233,21 @@ class WaitlistIT extends BookingFixtures {
         assertThat(entry(c0)).containsEntry("state", "ACTIVE"); assertThat(events("WaitlistNotified")).isEqualTo(2);
     }
 
+    @Test void T_08_37_selectedDogKeepsItsLiveWaitlistEntryInTheActivitiesList() throws Exception {
+        book(as("pere"), "last", "s08-d-nit");
+        String entry = id(join(as("laura"), "last", "s08-d-duna", 201));
+        String list = "/me/bookable-classes?dogId=";
+        var waiting = call(GET, list + "s08-d-duna", null, as("laura"), 200).path("waitlistedClasses");
+        assertThat(waiting).anySatisfy(row -> {
+            assertThat(row.path("waitlistEntryId").asText()).isEqualTo(entry);
+            assertThat(row.path("id").asText()).isEqualTo("s08-last");
+            assertThat(row.path("startsAtLocal").asText()).isNotBlank();
+        });
+        assertThat(call(GET, list + "s08-d-nit", null, as("pere"), 200).path("waitlistedClasses").toString()).doesNotContain(entry);
+        call(POST, "/waitlist-entries/" + entry + "/cancellation", null, as("laura"), 200);
+        assertThat(call(GET, list + "s08-d-duna", null, as("laura"), 200).path("waitlistedClasses").toString()).doesNotContain(entry);
+    }
+
     JsonNode row(String account, String dogId, String classId) throws Exception {
         cache.invalidate(CLUB);
         for (var row : call(GET, "/me/bookable-classes?dogId=" + dogId, null, as(account), 200).path("classes")) {
