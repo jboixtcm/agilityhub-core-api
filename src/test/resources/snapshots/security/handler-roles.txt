@@ -111,6 +111,9 @@ GET /api/v1/followup/unread-count | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.fol
 GET /api/v1/health | none | shared.api.HealthController.health
 GET /api/v1/inactivity-periods | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.InactivityController.inactivityPeriods
 GET /api/v1/inactivity-periods/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.InactivityController.inactivityPeriod
+GET /api/v1/instructor-support/classes/{classId}/students/{dogId}/tasks | hasRole('MEMBER') | clubs.followup.api.SupportTasksController.supportStudentTasks
+GET /api/v1/instructor-support/classes/{id}/attendance | hasRole('MEMBER') | clubs.bookings.api.InstructorSupportController.supportAttendance
+GET /api/v1/instructor-support/day | hasRole('MEMBER') | clubs.bookings.api.InstructorSupportController.supportDay
 GET /api/v1/instructor/day | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.bookings.api.InstructorController.instructorDay
 GET /api/v1/instructor/week | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.bookings.api.InstructorController.instructorWeek
 GET /api/v1/instructor/week/export | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.bookings.api.InstructorController.exportInstructorWeek
@@ -260,6 +263,7 @@ PATCH /api/v1/dogs/{id}/free-training | hasRole('ADMIN') and principal.claims['i
 PATCH /api/v1/dogs/{id}/level | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.DogsController.updateDogLevel
 PATCH /api/v1/faq-entries/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.CatalogsController.updateFaq
 PATCH /api/v1/inactivity-periods/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.InactivityController.changeInactivity
+PATCH /api/v1/instructor-support/classes/{classId}/students/{dogId}/tasks/{id} | hasRole('MEMBER') | clubs.followup.api.SupportTasksController.changeSupportTask
 PATCH /api/v1/instructors/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.TeamController.updateInstructor
 PATCH /api/v1/levels/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.CatalogsController.updateLevel
 PATCH /api/v1/me | isAuthenticated() and principal.claims['imp'] != true | identity.api.MeController.update
@@ -328,6 +332,7 @@ POST /api/v1/inactivity-periods | hasRole('ADMIN') and principal.claims['imp'] !
 POST /api/v1/inactivity-periods/{id}/cancellation | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.InactivityController.cancelInactivity
 POST /api/v1/inactivity-periods/{id}/decision | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.InactivityController.decideInactivity
 POST /api/v1/inactivity-periods/{id}/termination | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.InactivityController.terminateInactivity
+POST /api/v1/instructor-support/classes/{classId}/students/{dogId}/tasks | hasRole('MEMBER') and @instructorSupportAccess.requireStudent(#jwt.getClaimAsString('memberId'), #jwt.subject, #classId, #dogId) != null | clubs.followup.api.SupportTasksController.createSupportTask
 POST /api/v1/instructors | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.TeamController.createInstructor
 POST /api/v1/invoices | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.InvoicesController.createManualInvoice
 POST /api/v1/invoices/payments | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.InvoicesController.markInvoicesPaid
@@ -441,6 +446,7 @@ PUT /api/v1/dogs/{id}/observations | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.fo
 PUT /api/v1/dogs/{id}/photo | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.DogsController.updateDogPhoto
 PUT /api/v1/family-groups/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.census.api.FamilyGroupsController.updateFamilyGroup
 PUT /api/v1/faq-entries/order | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.CatalogsController.orderFaqs
+PUT /api/v1/instructor-support/classes/{id}/attendance | hasRole('MEMBER') and @instructorSupportAccess.classCaller(#jwt.getClaimAsString('memberId'), #jwt.subject, #id) != null | clubs.bookings.api.InstructorSupportController.saveSupportAttendance
 PUT /api/v1/jobs/{name}/switch | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.common.api.JobsController.switchJob
 PUT /api/v1/levels/order | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.CatalogsController.orderLevels
 PUT /api/v1/me/dogs/{id}/instructor-note | hasRole('MEMBER') | clubs.census.api.MyCensusController.updateInstructorNote

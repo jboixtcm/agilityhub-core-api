@@ -25,6 +25,7 @@ Llegenda: **R** llegir · **W** crear/modificar · **X** accions especials · «
 | Entrenaments (slots i reserves) | — | R slots · RW propi | R totes · W reserva/bloqueig sense alumne (24) | RW · X «no avisis» en reservar/anul·lar impersonant (`notifyMember: false`, COMM-03) | — |
 | Activitats i inscripcions | — | R publicades · RW inscripció pròpia | R | RW + X (publicar, cancel·lar) | — |
 | Assistència `/attendances` | — | R pròpia (25) | RW de les seves classes i de qualsevol (visió global) | RW | — |
+| Suport instructors `/instructor-support/*` | — | Amb perfil de suport actiu: R dia i alumnes de les classes assignades, RW assistència i tasques d’aquests alumnes | — | — | — |
 | Tasques, observacions, seguiment D14 | — | R tasques pròpies · X marcar feta · W adjunts propis | RW tasques i observacions de qualsevol alumne · R D14 | RW · R D14 | — |
 | Notificacions `/notifications` | — | R pròpies · X accions natives | R pròpies | R pròpies + R log complet del club | — |
 | Preferències d'avís | — | RW pròpies | RW pròpies | RW de qualsevol abonat (D10) | — |

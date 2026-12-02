@@ -137,6 +137,9 @@ class RoleMatrixIT extends AbstractIntegrationTest {
         }
         mongo.save(new Document("_id", OWN_MEMBER_ID).append("clubId", CLUB).append("accountId", "role-matrix-member").append("status", "ACTIVE")
                 .append("firstName", "Pau").append("lastName1", "Example").append("memberNumber", 902).append("version", 0), "members");
+        // The MEMBER can use instructor support for assigned classes. InstructorSupportIT also checks an ordinary member and revocation.
+        mongo.save(new Document("_id", "role-matrix-support").append("clubId", CLUB).append("memberId", OWN_MEMBER_ID)
+                .append("active", true).append("schedulingOnly", true).append("shortName", "Pau").append("version", 0), "instructors");
         // Rule 3's impersonation: an ADMIN of the club and a member with an account, so that a real grant can be issued.
         for (var role : List.of(Role.ADMIN, Role.MEMBER)) {
             String id = "role-matrix-imp-" + role.name().toLowerCase();
