@@ -67,7 +67,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     KeyedRoutes keyed() { return keyed; }
 
     /** S10 R-10-04 (E6-T02): the attendance save retries inside its seat-lock transaction and stores its 200 there. */
-    static final java.util.regex.Pattern ATTENDANCE = java.util.regex.Pattern.compile("/api/v1/class-sessions/[^/]+/attendance");
+    static final java.util.regex.Pattern ATTENDANCE = java.util.regex.Pattern.compile("/api/v1/(?:class-sessions|instructor-support/classes)/[^/]+/attendance");
     /**
      * S10 R-10-10 to R-10-13 (E6-T03 rounds 4 and 5, INC-47), `METHOD path`: the keyed follow-up writes retry a write conflict
      * inside their own transaction (`FollowupTransactions`) and store their answer there: the observations save, the task's
@@ -75,7 +75,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
      * marks. The upload URL only inserts a new grant, but the first grant of a database creates the grants' collection,
      * which two transactions cannot both do (a write conflict at commit).
      */
-    static final java.util.regex.Pattern FOLLOWUP = java.util.regex.Pattern.compile("PUT /api/v1/dogs/[^/]+/observations|POST /api/v1/tasks"
+    static final java.util.regex.Pattern FOLLOWUP = java.util.regex.Pattern.compile("PUT /api/v1/dogs/[^/]+/observations|POST /api/v1/tasks|POST /api/v1/instructor-support/classes/[^/]+/students/[^/]+/tasks"
             + "|DELETE /api/v1/tasks/[^/]+|POST /api/v1/tasks/[^/]+/(completion|reopening)|POST /api/v1/attachments(/upload-url)?|DELETE /api/v1/attachments/[^/]+"
             + "|POST /api/v1/followup/[^/]+/read|POST /api/v1/followup/read-all");
 

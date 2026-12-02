@@ -18,7 +18,13 @@ public record MeResponse(@Schema(requiredMode = REQUIRED) MeAccount account,
         @JsonInclude(JsonInclude.Include.NON_NULL) MemberPaymentMethod paymentMethod,
         @Schema(requiredMode = NOT_REQUIRED, description = "S17 R-17-10: present only with a support access token of the AgilityHub team; "
                 + "clubs-admin shows its persistent banner from it")
-        @JsonInclude(JsonInclude.Include.NON_NULL) Support support) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Support support,
+        @Schema(requiredMode = NOT_REQUIRED, description = "Active club instructor support assignment for the member app.")
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean instructorSupport) {
+    public MeResponse(MeAccount account, MembershipSummary membership, Impersonation impersonation, List<String> features,
+            MemberPaymentMethod paymentMethod, Support support) {
+        this(account, membership, impersonation, features, paymentMethod, support, null);
+    }
     public MeResponse(MeAccount account, MembershipSummary membership, Impersonation impersonation, List<String> features) {
         this(account, membership, impersonation, features, null, null);
     }

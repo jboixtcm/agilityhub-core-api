@@ -29,8 +29,14 @@ public class InstructorDayQuery {
     }
 
     public Map<String, Object> day(LocalDate date, String instructorId, AttendanceCaller caller) {
+        return day(date, instructorId, caller, false);
+    }
+    public Map<String, Object> supportDay(LocalDate date, AttendanceCaller caller) {
+        return day(date, "me", caller, true);
+    }
+    private Map<String, Object> day(LocalDate date, String instructorId, AttendanceCaller caller, boolean support) {
         var zone = context.zone(); var today = context.today(); var day = date == null ? today : date;
-        var active = activeInstructors(catalogs);
+        List<PlanningCatalogAccess.InstructorRef> active = support ? List.of() : activeInstructors(catalogs);
         String selected = "me".equals(instructorId) ? caller.instructorId() : instructorId != null ? instructorId
                 : caller.instructorId() != null ? caller.instructorId() : active.stream().findFirst().map(PlanningCatalogAccess.InstructorRef::id).orElse(null);
         var chipsFrom = today.atStartOfDay(zone).toInstant(); var chipsTo = today.plusDays(DAY_CHIPS).atStartOfDay(zone).toInstant();
@@ -53,6 +59,10 @@ public class InstructorDayQuery {
                     "marked", s.marked(), "total", AttendanceStatusCalculator.total(c.booked(), s.notified(), s.notifiedAfterEnd())));
             return row;
         }).toList();
+        if (support) {
+            return map("date", day, "timeZone", zone.getId(), "selectedInstructorId", selected, "instructors",
+                    List.of(map("id", selected, "shortName", caller.displayName())), "days", days, "classes", classes, "ringBlocks", List.of());
+        }
         var ringNames = new HashMap<String, String>(); catalogs.rings().forEach(r -> ringNames.put(r.id(), r.name()));
         boolean activities = context.enabled(Module.ACTIVITIES);
         var blocks = rings.blocks(from, to, true).stream().filter(b -> activities || !"ACTIVITY".equals(b.reason())).map(b -> map("id", b.id(),

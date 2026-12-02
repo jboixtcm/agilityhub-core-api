@@ -44,7 +44,7 @@ class MeControllerSurvivorsTest {
     final PasswordService passwords = mock(PasswordService.class);
     final MemberIdentityAccess census = mock(MemberIdentityAccess.class);
     final MeController controller = new MeController(identities, clubs, mock(AccountService.class), passwords, mock(TokenService.class),
-            mock(OnboardingService.class), mock(IdentityTransactions.class), mock(RefreshCookies.class), census);
+            mock(OnboardingService.class), mock(IdentityTransactions.class), mock(RefreshCookies.class), census, mock(com.agilityhub.core.shared.application.InstructorSupportDirectory.class));
 
     @BeforeEach void reset() { TenantContext.clear(); }
     @AfterEach void clear() { TenantContext.clear(); }

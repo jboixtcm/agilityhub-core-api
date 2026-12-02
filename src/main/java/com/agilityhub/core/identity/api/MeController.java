@@ -20,6 +20,7 @@ import static com.agilityhub.core.identity.api.IdentityResponses.*;
 @RestController
 public class MeController {
     private final com.agilityhub.core.shared.application.MemberIdentityAccess census;
+    private final com.agilityhub.core.shared.application.InstructorSupportDirectory supportDirectory;
     private final RefreshCookies refreshCookies;
     private final IdentityService identities;
     private final ClubConfigService clubs;
@@ -30,7 +31,9 @@ public class MeController {
     private final com.agilityhub.core.identity.application.IdentityTransactions transactions;
     public MeController(IdentityService identities, ClubConfigService clubs, com.agilityhub.core.identity.application.AccountService accounts,
             com.agilityhub.core.identity.application.PasswordService passwords, com.agilityhub.core.identity.application.TokenService tokens,
-            com.agilityhub.core.identity.application.OnboardingService onboarding, com.agilityhub.core.identity.application.IdentityTransactions transactions, RefreshCookies refreshCookies, com.agilityhub.core.shared.application.MemberIdentityAccess census) {
+            com.agilityhub.core.identity.application.OnboardingService onboarding, com.agilityhub.core.identity.application.IdentityTransactions transactions, RefreshCookies refreshCookies, com.agilityhub.core.shared.application.MemberIdentityAccess census,
+            com.agilityhub.core.shared.application.InstructorSupportDirectory supportDirectory) {
+        this.supportDirectory = supportDirectory;
         this.census = census;
         this.refreshCookies = refreshCookies;
         this.identities = identities; this.clubs = clubs; this.accounts = accounts; this.passwords = passwords; this.tokens = tokens;
@@ -84,7 +87,9 @@ public class MeController {
         return new MeResponse(publicAccount,
                 new MeResponse.MembershipSummary(membership.clubId(), java.util.Set.copyOf(profiles), activeProfile, profiles,
                         membership.memberId(), membership.instructorId(), defaultProfile, membership.rememberProfile(), gender, details.lastDogForClass(), details.lastDogForTraining()), null,
-                clubs.get(TenantContext.require()).modules().stream().map(Enum::name).sorted().toList(), paymentMethod);
+                clubs.get(TenantContext.require()).modules().stream().map(Enum::name).sorted().toList(), paymentMethod, null,
+                membership.roles().contains(com.agilityhub.core.identity.domain.Role.MEMBER)
+                        && supportDirectory.supportProfile(membership.memberId(), account.id()).isPresent() ? true : null);
     }
 
     /**

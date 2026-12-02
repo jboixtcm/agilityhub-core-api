@@ -8,7 +8,15 @@ import org.springframework.stereotype.Service;
 
 /** S06 read and reference-write boundary: no catalog persistence types escape. */
 @Service
-public class PlanningCatalogAccess {
+public class PlanningCatalogAccess implements com.agilityhub.core.shared.application.InstructorSupportDirectory {
+    @Override public Optional<Profile> supportProfile(String memberId, String accountId) {
+        if (memberId == null || accountId == null) { return Optional.empty(); }
+        return instructors.forMember(memberId).filter(i -> i.isSupport() && i.active()).filter(i -> {
+            var member = members.teamMember(memberId);
+            return accountId.equals(member.accountId()) && "ACTIVE".equals(member.status());
+        }).map(i -> new Profile(i.id(), i.shortName()));
+    }
+
     public record LevelView(String id, LocalizedText name, int order, int capacity, boolean active, boolean progression) { }
     public record ResourceView(String id, String name, boolean active) { }
     public record Snapshot(List<LevelView> levels, List<ResourceView> rings, List<ResourceView> instructors) { }
