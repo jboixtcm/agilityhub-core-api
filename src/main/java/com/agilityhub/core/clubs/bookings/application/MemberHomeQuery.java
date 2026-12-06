@@ -63,7 +63,8 @@ public class MemberHomeQuery {
         if (!CurrentUser.bookingsOnly() && context.enabled(Module.ACTIVITIES)) {
             // S07 §2: an ACTIVITY row carries its activity; the row `id` is the registration's. An activity has no single ring colour.
             for (var a : activities.live(memberId)) {
-                rows.add(new Entry(a.startsAt(), row("ACTIVITY", a.id(), a.state(), null, null, a.title(), a.startsAt(), a.startsAtLocal(), a.endsAtLocal(),
+                if (dogId != null && a.dogId() != null && !dogId.equals(a.dogId())) { continue; }
+                rows.add(new Entry(a.startsAt(), row("ACTIVITY", a.id(), a.state(), a.dogId(), names.get(a.dogId()), a.title(), a.startsAt(), a.startsAtLocal(), a.endsAtLocal(),
                         a.placeLabel(), null, a.activityId(), null, null)));
             }
         }

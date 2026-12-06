@@ -57,10 +57,12 @@ public class ActivityContext {
         return new com.agilityhub.core.clubs.scheduling.application.ActivityBlockRequest(a.id(),a.ringIds(),window.from(),window.to(),actor());
     }
     public ActivityEligibility.Member eligibility(String memberId) {
-        var m=members.member(memberId);
+        return eligibility(members.member(memberId), null);
+    }
+    ActivityEligibility.Member eligibility(ActivityMemberAccess.Member m, ActivityMemberAccess.Dog selected) {
         return new ActivityEligibility.Member(m.status(),m.membershipActive(),m.leaveDate(),m.bookingBlock(),members.actorBlock(),
                 m.inactivity().stream().map(p -> new ActivityEligibility.Inactivity((LocalDate)p.get("from"),(LocalDate)p.get("to"))).toList(),
-                m.dogs().stream().map(d -> new ActivityEligibility.Dog(d.id(),"ACTIVE".equals(d.status()),d.levelId())).toList());
+                (selected == null ? m.dogs() : List.of(selected)).stream().map(d -> new ActivityEligibility.Dog(d.id(),"ACTIVE".equals(d.status()),d.levelId())).toList());
     }
     public String deadlinePolicy() { return config().get("activities.cancelDeadline",String.class); }
 }

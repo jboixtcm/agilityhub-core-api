@@ -20,12 +20,17 @@ import static com.agilityhub.core.clubs.census.application.CensusValues.*;
 @Service
 public class LeaveRequestService {
     @org.springframework.beans.factory.annotation.Autowired private DogService dogs;
+    private final com.agilityhub.core.identity.application.MigrationIdentityService migrationIdentities;
+    private final CensusValidation validation;
     private final DashboardQuery dashboard;
     private final LeaveRequestRepository requests; private final InactivityPeriodRepository periods; private final CensusAccess census;
     private final LifecycleBookings bookings; private final InactivityPeriodService inactivity; private final CensusEvents events;
     private final MemberStatusService statuses; private final Clock clock; private final ClubClock local;
     public LeaveRequestService(LeaveRequestRepository requests, InactivityPeriodRepository periods, CensusAccess census, LifecycleBookings bookings,
-            InactivityPeriodService inactivity, CensusEvents events, MemberStatusService statuses, Clock clock, ClubClock local, DashboardQuery dashboard) {
+            InactivityPeriodService inactivity, CensusEvents events, MemberStatusService statuses, Clock clock, ClubClock local, DashboardQuery dashboard,
+            com.agilityhub.core.identity.application.MigrationIdentityService migrationIdentities, CensusValidation validation) {
+        this.migrationIdentities = migrationIdentities;
+        this.validation = validation;
         this.dashboard = dashboard;
         this.requests = requests; this.periods = periods; this.census = census; this.bookings = bookings; this.inactivity = inactivity;
         this.events = events; this.statuses = statuses; this.clock = clock; this.local = local;
@@ -143,9 +148,28 @@ public class LeaveRequestService {
         }
         var history = new ArrayList<>(member.leaveHistory == null ? List.<Map<String, Object>>of() : member.leaveHistory);
         history.add(object("leaveDate", member.leaveDate == null ? null : member.leaveDate.toString(), "leftAt", member.leftAt, "leftReason", member.leftReason, "reactivatedAt", clock.instant())); member.leaveHistory = List.copyOf(history);
+        if (member.accountId == null && member.memberNumber != null && !"SIGNUP_REJECTED".equals(member.leftReason)) {
+            member.accountId = createReactivationAccount(member);
+        }
         member.leftAt = null; member.leftReason = null;
         if (census.enabled(Module.BILLING)) { member.planId = planId; member.priceId = priceId; member.nextInvoiceDate = nextInvoiceDate; }
         census.members.save(member); statuses.transition(id, "ACTIVE", today(), null);
+    }
+    private String createReactivationAccount(Member member) {
+        var contacts = rows(member.contactEmails);
+        if (contacts.isEmpty() || contacts.getFirst().get("email") == null || Boolean.TRUE.equals(contacts.getFirst().get("bounced"))) {
+            throw invalid("contactEmails", "INVALID_EMAIL");
+        }
+        var primary = Map.of("email", contacts.getFirst().get("email"));
+        String email = string(validation.emails(List.of(primary), List.of()).getFirst().get("email"));
+        var shared = org.springframework.data.mongodb.core.query.Criteria.where("contactEmails.email")
+                .regex(java.util.regex.Pattern.compile("^" + java.util.regex.Pattern.quote(email) + "$", java.util.regex.Pattern.CASE_INSENSITIVE))
+                .and("_id").ne(member.id).and("erasedAt").is(null);
+        if (!census.members.matching(shared).isEmpty() || migrationIdentities.preview(email) != null) {
+            throw new ApiException(ErrorCode.EMAIL_EXISTS);
+        }
+        if (migrationIdentities.hasMembership(member.id)) { throw new ApiException(ErrorCode.MEMBER_NOT_ACTIVE); }
+        return migrationIdentities.apply(member.id, email, CensusAuditLabels.fullName(member), census.config().club().defaultLocale(), true, Set.of("MEMBER"));
     }
     @Transactional
     @Audited(action = AuditAction.LEAVE_RESOLVED, entityType = "'Member'", entity = "#memberId", member = "#memberId")

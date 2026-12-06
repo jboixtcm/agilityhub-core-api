@@ -69,9 +69,10 @@ public class HistoryQuery {
                         "CANCELLED".equals(state) ? map("kind", "BY_MEMBER", "at", null, "atLocal", null, "message", null) : null));
             }
         }
-        if (types.contains(Type.ACTIVITY) && dogId == null && (type == null || type == Type.ACTIVITY)) {
+        if (types.contains(Type.ACTIVITY) && (type == null || type == Type.ACTIVITY)) {
             for (var a : activities.itemsFor(memberId, from)) {
-                items.add(item("ACTIVITY", a.id(), a.activityId(), a.startsAt(), zone, a.title(), null, null, a.state(), null, null));
+                if (dogId != null && !dogId.equals(a.dogId())) { continue; }
+                items.add(item("ACTIVITY", a.id(), a.activityId(), a.startsAt(), zone, a.title(), a.dogId(), names.get(a.dogId()), a.state(), null, null));
             }
         }
         items.sort(Comparator.comparing((Map<String, Object> m) -> (Instant) m.get("startsAt")).reversed().thenComparing(m -> m.get("id").toString()));

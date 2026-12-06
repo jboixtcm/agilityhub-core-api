@@ -4,7 +4,7 @@ import com.agilityhub.core.clubs.activities.domain.ActivityType;
 import com.agilityhub.core.clubs.activities.domain.RegistrationState;
 import com.agilityhub.core.clubs.activities.persistence.ActivityRepository;
 import com.agilityhub.core.clubs.activities.persistence.ActivityRegistrationRepository;
-import com.agilityhub.core.clubs.activities.persistence.ActivityRegistration;
+import com.agilityhub.core.clubs.census.application.ActivityMemberAccess.Participant;
 import com.agilityhub.core.shared.application.LocaleContext;
 import com.agilityhub.core.shared.domain.ApiException;
 import com.agilityhub.core.shared.domain.ErrorCode;
@@ -36,9 +36,9 @@ public class LeagueScoreSheet {
         var activity = activities.require(activityId);
         if (activity.type() != ActivityType.SOCIAL_LEAGUE) { throw new ApiException(ErrorCode.INVALID_STATE); }
         var locale = LocaleContext.current();
-        var memberIds = registrations.forActivity(activityId).stream().filter(r -> r.state() == RegistrationState.ACTIVE)
-                .map(ActivityRegistration::memberId).distinct().toList();
-        var entries = context.members.leagueEntries(memberIds);
+        var participants = registrations.forActivity(activityId).stream().filter(r -> r.state() == RegistrationState.ACTIVE)
+                .map(r -> new Participant(r.memberId(), r.dogId())).toList();
+        var entries = context.members.leagueEntries(participants);
         var levels = context.catalogs.snapshot().levels().stream().filter(level -> activity.levelIds() != null && activity.levelIds().contains(level.id()))
                 .map(level -> level.name().resolve(locale).value()).collect(Collectors.joining(", "));
         try (var book = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {

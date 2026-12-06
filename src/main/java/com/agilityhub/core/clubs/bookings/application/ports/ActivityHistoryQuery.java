@@ -14,6 +14,6 @@ public interface ActivityHistoryQuery {
      * (PUBLISHED or FINISHED, S07 §6), else null: 25 links the row to that page (rulings E74, E75)
      * @param state DONE · CANCELLED · CANCELLED_BY_CLUB (S07); @param adminText the club's text of a cancelled activity
      */
-    record Item(String id, String activityId, String title, Instant startsAt, String startsAtLocal, String state, String adminText) { }
+    record Item(String id, String activityId, String title, Instant startsAt, String startsAtLocal, String state, String adminText, String dogId) { }
     List<Item> itemsFor(String memberId, Instant from);
 }

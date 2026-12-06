@@ -196,6 +196,35 @@ class ActivityIT extends ActivityFixtures {
         try(var tenant=TenantContext.open(CLUB)) { assertThat(queries.liveRegistrationsFor("m0").getFirst()).containsEntry("dogId",null).containsEntry("state","REGISTERED"); }
         String draft=create().path("id").asText(); call("GET","/me/activities/"+draft,null,"m0","MEMBER",404);
     }
+    @Test void T_07_16_twoDogsKeepIndependentPlacesAndAnOlderPlaceCanBeAssignedOnce() throws Exception {
+        String id = published(1, false).path("id").asText();
+        mongo.save(new Document("_id", "second-dog").append("clubId", CLUB).append("memberId", "m0").append("name", "Second")
+                .append("status", "ACTIVE").append("levelId", "s07-D"), "dogs");
+        var old = register(id, "m0", false, 201);
+        try (var tenant = TenantContext.open(CLUB)) {
+            assertThat(queries.bookableFor("m0", "dog-m0")).singleElement().satisfies(row -> assertThat(row).containsEntry("rowState", "DOG_UNASSIGNED"));
+        }
+        var first = Map.of("activityId", id, "dogId", "dog-m0", "previousRegistrationId", old.path("id").asText());
+        var assigned = call("POST", "/activity-registrations", first, "m0", "MEMBER", 201);
+        assertThat(assigned.path("id")).isEqualTo(old.path("id"));
+        assertThat(assigned.path("dogId").asText()).isEqualTo("dog-m0");
+        var second = Map.of("activityId", id, "dogId", "second-dog", "joinWaitlist", true);
+        String detail = "/me/activities/" + id + "?dogId=second-dog";
+        assertThat(call("GET", detail, null, "m0", "MEMBER", 200).path("myRegistration").asText("")).isEmpty();
+        var waiting = call("POST", "/activity-registrations", second, "m0", "MEMBER", 201);
+        assertThat(waiting.path("state").asText()).isEqualTo("WAITLISTED");
+        assertThat(call("POST", "/activity-registrations", second, "m0", "MEMBER", 409).path("code").asText()).isEqualTo("ALREADY_REGISTERED");
+        assertThat(call("POST", "/activity-registrations", Map.of("activityId", id, "dogId", "dog-m1"), "m0", "MEMBER", 404).path("code").asText()).isEqualTo("DOG_NOT_ACCESSIBLE");
+        assertThat(call("GET", "/me/activities/" + id, null, "m0", "MEMBER", 200).path("chooseDog").asBoolean()).isTrue();
+        call("POST", "/activity-registrations/" + assigned.path("id").asText() + "/cancellation", Map.of(), "m0", "MEMBER", 200);
+        var promoted = call("GET", detail, null, "m0", "MEMBER", 200).path("myRegistration");
+        assertThat(promoted.path("id")).isEqualTo(waiting.path("id"));
+        assertThat(promoted.path("dogName").asText()).isEqualTo("Second");
+        assertThat(promoted.path("state").asText()).isEqualTo("ACTIVE");
+        try (var tenant = TenantContext.open(CLUB)) {
+            assertThat(activities.require(id).counters()).isEqualTo(new Activity.Counters(1, 0));
+        }
+    }
     @Test void T_07_17_publicApiIsLocalizedKeyScopedAndContainsNoPersonalData() throws Exception {
         String id=published(5,false).path("id").asText();register(id,"m0",false,201);
         mvc.perform(get("/api/v1/public/"+CLUB+"/activities")).andExpect(status().isForbidden());

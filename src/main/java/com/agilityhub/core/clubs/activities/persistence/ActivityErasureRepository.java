@@ -22,10 +22,15 @@ public class ActivityErasureRepository {
                 .and("activityStartsAt").gt(now)), "activity_registrations");
     }
     /** The changed documents per collection: the members' name as registrant of any registration of the club, another member's too (E11-T16). */
-    public Map<String, Long> erase(Collection<String> memberIds, Collection<String> accountIds) {
-        long changed = mongo.updateMulti(Query.query(club().orOperator(
-                Criteria.where("registeredBy.accountId").in(accountIds), Criteria.where("registeredBy.impersonatedMemberId").in(memberIds))),
-                new Update().unset("registeredBy.displayName"), "activity_registrations").getModifiedCount();
+    public Map<String, Long> erase(Collection<String> memberIds, Collection<String> accountIds, Collection<String> dogIds, String dogPlaceholder) {
+        var actor = new Criteria().orOperator(Criteria.where("registeredBy.accountId").in(accountIds),
+                Criteria.where("registeredBy.impersonatedMemberId").in(memberIds));
+        var both = Query.query(club().and("dogId").in(dogIds).andOperator(actor));
+        var actorOnly = Query.query(club().and("dogId").nin(dogIds).andOperator(actor));
+        var dogOnly = Query.query(club().and("dogId").in(dogIds).norOperator(actor));
+        long changed = mongo.updateMulti(both, new Update().unset("registeredBy.displayName").set("dogName", dogPlaceholder), "activity_registrations").getModifiedCount();
+        changed += mongo.updateMulti(actorOnly, new Update().unset("registeredBy.displayName"), "activity_registrations").getModifiedCount();
+        changed += mongo.updateMulti(dogOnly, new Update().set("dogName", dogPlaceholder), "activity_registrations").getModifiedCount();
         return Map.of("activity_registrations", changed);
     }
 }

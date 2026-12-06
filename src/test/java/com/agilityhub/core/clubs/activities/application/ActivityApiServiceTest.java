@@ -65,7 +65,7 @@ class ActivityApiServiceTest {
     }
 
     static com.agilityhub.core.clubs.activities.persistence.ActivityRegistration waiting(String id, String activityId, int position) {
-        return new com.agilityhub.core.clubs.activities.persistence.ActivityRegistration(id, "club-a", activityId, "member-" + id,
+        return new com.agilityhub.core.clubs.activities.persistence.ActivityRegistration(id, "club-a", activityId, "member-" + id, null, null,
                 com.agilityhub.core.clubs.activities.domain.RegistrationState.WAITLISTED, null, null, null, position, null, null, null, null, null, null,
                 1L, null, null, null, null);
     }

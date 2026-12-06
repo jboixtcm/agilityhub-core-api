@@ -375,6 +375,24 @@ class LifecycleIT extends BookingFixtures {
         }
         assertThat(mongo.findById("s08-m-laura", Document.class, "members").get("leaveDate")).isNull();
     }
+    @Test void T_13_21_numberedFormerMemberGetsAnAccountOnlyOnReactivationWithAnUnusedPrimaryEmail() throws Exception {
+        String member = "previous-member", email = "previous-member@example.test";
+        mongo.save(new Document("_id", member).append("clubId", CLUB).append("status", "LEFT").append("memberNumber", 4891)
+                .append("firstName", "Former").append("lastName1", "Member").append("leftReason", "MIGRATED").append("version", 0L)
+                .append("contactEmails", List.of(new Document("email", email))), "members");
+        mongo.save(new Document("_id", "shared-contact").append("clubId", CLUB).append("status", "LEFT")
+                .append("contactEmails", List.of(new Document("email", email.toUpperCase(Locale.ROOT)))), "members");
+        mongo.save(new Document("_id", "s13-price").append("clubId", CLUB).append("planId", "s13-monthly").append("version", 0L), "prices");
+        var body = Map.of("planId", "s13-monthly", "priceId", "s13-price", "nextInvoiceDate", "2026-11-01");
+        String path = "/members/" + member + "/reactivation";
+        assertThat(call(POST, path, body, as("admin"), 409).path("code").asText()).isEqualTo("EMAIL_EXISTS");
+        assertThat(mongo.findById(member, Document.class, "members")).containsEntry("status", "LEFT").doesNotContainKey("accountId");
+        mongo.remove(Query.query(Criteria.where("_id").is("shared-contact")), "members");
+        var result = call(POST, path, body, as("admin"), 200);
+        assertThat(result.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(result.at("/login/email").asText()).isEqualTo(email);
+        assertThat(result.path("memberNumber").asInt()).isEqualTo(4891);
+    }
     @Test void T_13_21_reactivationKeepsNumberAndInactiveDogsAndDoesNotChargeEntry() throws Exception {
         var leave = requestLeave("2026-10-06"); call(POST, "/leave-requests/"+leave+"/decision", Map.of("decision", "APPROVED"), as("admin"), 200);
         clock.setInstant(local("2026-10-07T12:00")); leaveScheduler.executeDue(CLUB, LocalDate.parse("2026-10-07")); dispatch();

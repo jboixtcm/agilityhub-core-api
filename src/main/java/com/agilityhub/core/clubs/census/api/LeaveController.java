@@ -159,7 +159,7 @@ public class LeaveController {
 
     @PostMapping("/api/v1/members/{id}/reactivation")
     @PreAuthorize(InactivityController.ADMIN)
-    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, MEMBER_ERASED, MEMBER_NOT_LEFT})
+    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, MEMBER_ERASED, MEMBER_NOT_LEFT, EMAIL_EXISTS, MEMBER_NOT_ACTIVE})
     @Operation(summary = "reactivateMember", description = ADMIN_ROLES + "R-13-16 [Reactiva l'abonat]: a LEFT member becomes ACTIVE with the same "
             + "number (leaveHistory +1, leaveDate/leftAt/leftReason cleared, Membership ACTIVE, dogs stay INACTIVE, no entry fee); "
             + "MemberStatusChanged{LEFT→ACTIVE}, audited. With BILLING planId, priceId and nextInvoiceDate are required (400 VALIDATION_ERROR). "

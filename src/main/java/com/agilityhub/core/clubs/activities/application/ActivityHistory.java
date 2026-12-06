@@ -18,6 +18,6 @@ public class ActivityHistory implements ActivityHistoryQuery {
     @Override public List<Item> itemsFor(String memberId, Instant from) {
         return queries.historyRowsFor(memberId, from, Instant.MAX).stream().map(r -> new Item(r.get("id").toString(),
                 Boolean.TRUE.equals(r.get("memberPage")) ? r.get("activityId").toString() : null, Objects.toString(r.get("title"), ""),
-                (Instant) r.get("startsAt"), (String) r.get("startsAtLocal"), r.get("state").toString(), (String) r.get("adminText"))).toList();
+                (Instant) r.get("startsAt"), (String) r.get("startsAtLocal"), r.get("state").toString(), (String) r.get("adminText"), (String) r.get("dogId"))).toList();
     }
 }

@@ -787,6 +787,12 @@
               "type" : "null"
             } ]
           },
+          "dogId" : {
+            "type" : [ "string", "null" ]
+          },
+          "dogName" : {
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "type" : "string"
           },
@@ -895,7 +901,7 @@
       "ActivityRegistrationMember" : {
         "properties" : {
           "dogNames" : {
-            "description" : "Active dogs of this member. Activity registrations belong to the member.",
+            "description" : "Registered dog, or active member dogs for an older unassigned place.",
             "items" : {
               "type" : "string"
             },
@@ -932,9 +938,16 @@
             "minLength" : 1,
             "type" : "string"
           },
+          "dogId" : {
+            "type" : "string"
+          },
           "joinWaitlist" : {
             "description" : "Explicitly joins the waitlist when full and WAITLIST is enabled; otherwise ACTIVITY_FULL",
             "type" : "boolean"
+          },
+          "previousRegistrationId" : {
+            "description" : "Assign this existing unassigned place to the selected dog",
+            "type" : "string"
           }
         },
         "required" : [ "activityId" ],
@@ -958,6 +971,12 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "dogId" : {
+            "type" : [ "string", "null" ]
+          },
+          "dogName" : {
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "type" : "string"
@@ -2282,7 +2301,7 @@
             "type" : "string"
           },
           "rowState" : {
-            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "WAITLISTED", "REGISTERED" ],
+            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "WAITLISTED", "REGISTERED", "DOG_UNASSIGNED" ],
             "type" : "string"
           },
           "startTime" : {
@@ -15212,6 +15231,9 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "chooseDog" : {
+            "type" : "boolean"
+          },
           "date" : {
             "format" : "date",
             "type" : "string"
@@ -15291,6 +15313,9 @@
           "rowState" : {
             "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE" ],
             "type" : "string"
+          },
+          "selectedDogName" : {
+            "type" : [ "string", "null" ]
           },
           "shortDescription" : {
             "type" : [ "string", "null" ]
@@ -30324,11 +30349,11 @@
                 }
               }
             },
-            "description" : "NOT_FOUND, MODULE_DISABLED"
+            "description" : "NOT_FOUND, DOG_NOT_ACCESSIBLE, MODULE_DISABLED"
           },
           "409" : {
             "$ref" : "#/components/responses/StaleVersion",
-            "description" : "ACTIVITY_FULL, ALREADY_REGISTERED, IDEMPOTENCY_KEY_REUSED, STALE_VERSION"
+            "description" : "ACTIVITY_FULL, STALE_VERSION, ALREADY_REGISTERED, IDEMPOTENCY_KEY_REUSED"
           },
           "422" : {
             "content" : {
@@ -59753,6 +59778,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "dogId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -59803,7 +59835,7 @@
                 }
               }
             },
-            "description" : "NOT_FOUND"
+            "description" : "NOT_FOUND, DOG_NOT_ACCESSIBLE"
           },
           "409" : {
             "content" : {
@@ -71742,7 +71774,7 @@
                 }
               }
             },
-            "description" : "MEMBER_ERASED"
+            "description" : "MEMBER_ERASED, EMAIL_EXISTS"
           },
           "422" : {
             "content" : {
@@ -71752,7 +71784,7 @@
                 }
               }
             },
-            "description" : "MEMBER_NOT_LEFT"
+            "description" : "MEMBER_NOT_LEFT, MEMBER_NOT_ACTIVE"
           },
           "429" : {
             "content" : {

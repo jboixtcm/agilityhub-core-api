@@ -23,20 +23,22 @@ public class ActivityQueryService implements ActivityTitlePort {
         return bookableFor(memberId, dogId, registrations.forMember(memberId), true);
     }
     private List<Map<String,Object>> bookableFor(String memberId, String dogId, List<ActivityRegistration> memberRegistrations, boolean includeRegistrations) {
-        var existing = new HashMap<String, RegistrationState>();
-        memberRegistrations.stream().filter(r -> r.state() != RegistrationState.CANCELLED).forEach(r -> existing.put(r.activityId(), r.state()));
+        var existing = new HashMap<String, ActivityRegistration>();
+        memberRegistrations.stream().filter(r -> r.state() != RegistrationState.CANCELLED && r.matchesDog(dogId)).forEach(r -> existing.put(r.activityId(), r));
         var now = context.clock.instant();
         var open = activities.published().stream().filter(a -> existing.containsKey(a.id())
                 ? includeRegistrations && context.times(a).endsAt().isAfter(now) : projection.open(a)).toList();
         if (open.isEmpty()) { return List.of(); }
-        var member = context.eligibility(memberId);
+        var details = context.members.member(memberId);
+        var member = context.eligibility(details, context.members.selectedDog(details, dogId));
         return open.stream().filter(a -> existing.containsKey(a.id()) || ActivityEligibility.admitted(member.dogs(), a.levelIds(), context.levels(), dogId))
                 .sorted(Comparator.comparing(a -> context.times(a).startsAt())).map(a -> row(a,member,dogId,existing.get(a.id()))).toList();
     }
-    private Map<String,Object> row(Activity a,ActivityEligibility.Member member,String dogId, RegistrationState registration) {
+    private Map<String,Object> row(Activity a,ActivityEligibility.Member member,String dogId, ActivityRegistration registration) {
         String state=projection.free(a)==null || projection.free(a)>0?"OPEN":projection.waitlist(a)?"FULL_WAITLIST":"FULL"; String reason=null;
         if (registration != null) {
-            state = registration == RegistrationState.WAITLISTED ? "WAITLISTED" : "REGISTERED";
+            state = registration.state() == RegistrationState.WAITLISTED ? "WAITLISTED" : "REGISTERED";
+            if (dogId != null && registration.dogId() == null) { state = "DOG_UNASSIGNED"; }
         } else {
             try { ActivityEligibility.check(a.state(),context.times(a),a.date(),member,a.levelIds(),context.levels(),context.enabled(Module.INACTIVITY),false,dogId,context.clock.instant()); }
             catch(ApiException error) { state="NOT_BOOKABLE"; reason=error.code().name(); }
@@ -52,7 +54,7 @@ public class ActivityQueryService implements ActivityTitlePort {
             var r = entry.getKey();
             var a = entry.getValue();
             var times=context.times(a); result.add(object("type","ACTIVITY","id",r.id(),"activityId",a.id(),"state",r.state()==RegistrationState.ACTIVE?"REGISTERED":"WAITLISTED",
-                    "title",projection.title(a),"startsAt",times.startsAt(),"startsAtLocal",projection.local(times.startsAt()),"endsAtLocal",projection.endsAtLocal(a),"ringName",projection.place(a),"dogId",null));
+                    "title",projection.title(a),"startsAt",times.startsAt(),"startsAtLocal",projection.local(times.startsAt()),"endsAtLocal",projection.endsAtLocal(a),"ringName",projection.place(a),"dogId",r.dogId()));
         }
         result.sort(Comparator.comparing(r -> r.get("startsAtLocal").toString())); return result;
     }
@@ -66,7 +68,7 @@ public class ActivityQueryService implements ActivityTitlePort {
             if(start.isBefore(from) || start.isAfter(to)) continue;
             String state=ActivityRows.historyState(r.state(),r.cancelReason(),a.state()); if(state==null) continue;
             result.add(object("type","ACTIVITY","id",r.id(),"activityId",a.id(),"memberPage",a.state().memberPage(),"title",projection.title(a),"state",state,"startsAt",start,
-                    "startsAtLocal",projection.local(start),"ringName",projection.place(a),"dogId",null,
+                    "startsAtLocal",projection.local(start),"ringName",projection.place(a),"dogId",r.dogId(),
                     "adminText",r.cancelReason()==RegistrationCancelReason.ACTIVITY_CANCELLED?a.cancellation().adminText():null));
         }
         return result;
@@ -103,14 +105,23 @@ public class ActivityQueryService implements ActivityTitlePort {
         });
         return object("bookable",bookableFor(memberId,dogId,memberRegistrations,false),"mine",mine);
     }
-    public Map<String,Object> detail(String id) {
+    public Map<String,Object> detail(String id, String dogId) {
         context.require(); var a=activities.require(id);
         if(!a.state().memberPage()) throw new ApiException(ErrorCode.NOT_FOUND);
         String memberId=context.members.me(); var result=new LinkedHashMap<>(projection.activity(a,false));
         // The member view is a strict subset of the staff projection.
         result.keySet().retainAll(Set.of("id","slug","state","type","typeDisplay","title","shortDescription","longDescriptionHtml","image","documents","location","rings","allRings","date","startTime","endTime","startsAt","endsAt","registrationFrom","registrationTo","registrationOpen","minPlaces","maxPlaces","levelNames","waitlistEnabled","freeSeats"));
-        var registration=registrations.forMember(memberId).stream().filter(r -> r.activityId().equals(id) && r.state()!=RegistrationState.CANCELLED).findFirst().orElse(null);
-        result.put("myRegistration",registration==null?null:projection.registration(registration,a)); result.put("rowState",row(a,context.eligibility(memberId),null,null).get("rowState"));
+        var matches = registrations.forMember(memberId).stream().filter(r -> r.activityId().equals(id)
+                && r.state()!=RegistrationState.CANCELLED && r.matchesDog(dogId)).toList();
+        var registration = matches.size() == 1 ? matches.getFirst() : null;
+        var member = context.members.member(memberId);
+        // Existing places can still be cancelled after the dog retires or changes owner.
+        boolean hasDogPlace = registration != null && registration.dogId() != null;
+        var dog = hasDogPlace ? null : context.members.selectedDog(member, dogId);
+        result.put("selectedDogName", hasDogPlace ? registration.dogName() : dog == null ? null : dog.name());
+        result.put("chooseDog", dogId == null && (matches.size() > 1 || (matches.isEmpty()
+                && member.dogs().stream().filter(d -> "ACTIVE".equals(d.status())).count() > 1)));
+        result.put("myRegistration",registration==null?null:projection.registration(registration,a)); result.put("rowState",row(a,context.eligibility(member, dog),dogId,null).get("rowState"));
         result.put("cancellableUntil",CancellationDeadline.deadline(context.deadlinePolicy(),registration==null?RegistrationState.ACTIVE:registration.state(),context.times(a),context.impersonated())); return result;
     }
 }

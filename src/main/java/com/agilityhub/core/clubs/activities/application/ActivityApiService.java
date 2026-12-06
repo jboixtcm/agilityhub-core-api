@@ -44,12 +44,12 @@ public class ActivityApiService {
                         "state",r.state(),"channels",List.of(),"phoneCount",0))).toList();
         return object("registrations",rows,"activeCount",a.counters().active(),"waitingCount",a.counters().waiting());
     }
-    public Map<String,Object> register(String id,boolean waitlist) { var r=registrations.register(id,waitlist); return projection.registration(r,service.require(r.activityId())); }
+    public Map<String,Object> register(String id,boolean waitlist,String dogId,String previousRegistrationId) { var r=registrations.register(id,waitlist,dogId,previousRegistrationId); return projection.registration(r,service.require(r.activityId())); }
     public Map<String,Object> registration(String id,boolean staff) { var r=registrations.require(id,staff); return projection.registration(r,service.require(r.activityId())); }
     public String registrationActivityId(String id) { return registrations.activityOf(id); }
     public Map<String,Object> cancelRegistration(String id,String reason) { var r=registrations.cancel(id,reason); return projection.registration(r,service.require(r.activityId())); }
     public Map<String,Object> mine(String dogId) { return queries.mine(dogId); }
-    public Map<String,Object> detail(String id) { return queries.detail(id); }
+    public Map<String,Object> detail(String id,String dogId) { return queries.detail(id,dogId); }
     public ListPage<Map<String,Object>> list(MultiValueMap<String,String> params) { return lists.list("activities",ActivityLists.params(params)); }
     public FilterValues facets(String field,MultiValueMap<String,String> params) { return lists.facets("activities",field,ActivityLists.params(params)); }
     /**

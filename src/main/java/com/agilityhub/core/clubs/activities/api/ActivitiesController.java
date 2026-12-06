@@ -222,10 +222,10 @@ public class ActivitiesController {
     @PostMapping("/api/v1/activity-registrations")
     @PreAuthorize(MEMBER)
     @ResponseStatus(HttpStatus.CREATED)
-    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, IMPERSONATION_DENIED, ACTIVITY_NOT_PUBLISHED, REGISTRATION_CLOSED, ACTIVITY_FULL, LEVEL_NOT_ALLOWED, ALREADY_REGISTERED, MEMBER_NOT_ACTIVE, BOOKING_BLOCKED, INACTIVITY_PERIOD, MEMBER_LEAVING, MODULE_DISABLED, IDEMPOTENCY_KEY_REUSED})
+    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, IMPERSONATION_DENIED, ACTIVITY_NOT_PUBLISHED, REGISTRATION_CLOSED, ACTIVITY_FULL, LEVEL_NOT_ALLOWED, DOG_NOT_ACCESSIBLE, STALE_VERSION, ALREADY_REGISTERED, MEMBER_NOT_ACTIVE, BOOKING_BLOCKED, INACTIVITY_PERIOD, MEMBER_LEAVING, MODULE_DISABLED, IDEMPOTENCY_KEY_REUSED})
     @Operation(summary = "register", description = "Roles: MEMBER.  Tenant comes from the JWT. Requires ACTIVITIES.", responses = @ApiResponse(responseCode = "201", description = "ActivityRegistration", useReturnTypeSchema = true))
     public ActivityRegistration register(@Valid @RequestBody ActivityRegistrationRequest request, @RequestHeader("Idempotency-Key") @Schema(format = "uuid") java.util.UUID idempotencyKey) {
-        return mutation(request.activityId(),() -> service.register(request.activityId(),Boolean.TRUE.equals(request.joinWaitlist())),ActivityRegistration.class,201);
+        return mutation(request.activityId(),() -> service.register(request.activityId(),Boolean.TRUE.equals(request.joinWaitlist()),request.dogId(),request.previousRegistrationId()),ActivityRegistration.class,201);
     }
 
     @GetMapping("/api/v1/activity-registrations/{id}")
@@ -254,9 +254,9 @@ public class ActivitiesController {
 
     @GetMapping("/api/v1/me/activities/{activityId}")
     @PreAuthorize(MEMBER)
-    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, IMPERSONATION_DENIED})
+    @ContractErrors({VALIDATION_ERROR, NOT_FOUND, IMPERSONATION_DENIED, DOG_NOT_ACCESSIBLE})
     @Operation(summary = "memberDetail", description = "Roles: MEMBER.  Tenant comes from the JWT. Requires ACTIVITIES.", responses = @ApiResponse(responseCode = "200", description = "MemberActivityDetail", useReturnTypeSchema = true))
-    public MemberActivityDetail memberDetail(@PathVariable String activityId) {
-        return view(service.detail(activityId),MemberActivityDetail.class);
+    public MemberActivityDetail memberDetail(@PathVariable String activityId, @RequestParam(required = false) String dogId) {
+        return view(service.detail(activityId,dogId),MemberActivityDetail.class);
     }
 }

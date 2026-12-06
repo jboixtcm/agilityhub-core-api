@@ -99,9 +99,10 @@ public final class ActivityContracts {
     static final String WAITLIST_RANK = "R-07-08 (E5-T20): the 1-based rank of a WAITLISTED registration among the activity's active waiting entries, "
             + "in position order, computed when it is read (after a promotion the next entry reads 1); null for any other state";
     public record ActivityRegistrationMember(String id, String fullName, String memberNumber, List<ActivityPhone> phones, List<String> emails,
-            @Schema(requiredMode = NOT_REQUIRED, description = "Active dogs of this member. Activity registrations belong to the member.") List<String> dogNames) { }
+            @Schema(requiredMode = NOT_REQUIRED, description = "Registered dog, or active member dogs for an older unassigned place.") List<String> dogNames) { }
     public record ActivityPhone(String prefix, String number, @Schema(requiredMode = NOT_REQUIRED, nullable = true) String label) { }
-    public record ActivityRegistration(String id, String activityId, String memberId, RegistrationState state, RegistrationOrigin origin,
+    public record ActivityRegistration(String id, String activityId, String memberId,
+            @Schema(requiredMode = NOT_REQUIRED, types = {"string", "null"}) String dogId, @Schema(requiredMode = NOT_REQUIRED, types = {"string", "null"}) String dogName, RegistrationState state, RegistrationOrigin origin,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer position,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32", minimum = "1", description = WAITLIST_RANK) @JsonInclude(JsonInclude.Include.ALWAYS) Integer waitlistRank,
             RegisteredActivity activity, Instant registeredAt,
@@ -118,7 +119,8 @@ public final class ActivityContracts {
     public record ActivityImpersonation(String actorAccountId, String memberId) { }
     public record ActivityRegistrationCancellation(RegistrationCancelReason reason, Instant at, RegistrationCancelledByRole byRole) { }
     public enum RegistrationCancelledByRole { MEMBER, ADMIN, SYSTEM }
-    public record ActivityRegistrationSummary(String id, String activityId, RegistrationState state, RegistrationOrigin origin,
+    public record ActivityRegistrationSummary(String id, String activityId, @Schema(requiredMode = NOT_REQUIRED, types = {"string", "null"}) String dogId,
+            @Schema(requiredMode = NOT_REQUIRED, types = {"string", "null"}) String dogName, RegistrationState state, RegistrationOrigin origin,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer position,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, format = "int32", minimum = "1", description = WAITLIST_RANK) @JsonInclude(JsonInclude.Include.ALWAYS) Integer waitlistRank,
             RegisteredActivity activity, Instant registeredAt,
@@ -146,6 +148,7 @@ public final class ActivityContracts {
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer maxPlaces, List<String> levelNames, boolean waitlistEnabled,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer freeSeats,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) ActivityRegistration myRegistration, ActivityRowState rowState,
+            @Schema(requiredMode = NOT_REQUIRED, types = {"string", "null"}) String selectedDogName, @Schema(requiredMode = NOT_REQUIRED) Boolean chooseDog,
             Instant cancellableUntil) { }
     public record PublicActivities(List<PublicActivity> items) { }
     public record PublicActivity(String slug, ActivityState state, ActivityType type, String typeLabel, String title,

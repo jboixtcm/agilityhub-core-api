@@ -62,8 +62,8 @@ class DemoMembersSurvivorsTest {
 
     @Test void E11_T06_thePoolFollowsTheMemberNumberAsANumberNotAsText() {
         when(census.activeIds()).thenReturn(List.of("member-10", "member-9"));
-        when(census.member("member-10")).thenReturn(member("member-10", "10", "Marc Prova", List.of(new ActivityMemberAccess.Dog("dog-10", "ACTIVE", "level-ini"))));
-        when(census.member("member-9")).thenReturn(member("member-9", "9", "Núria Prova", List.of(new ActivityMemberAccess.Dog("dog-9", "ACTIVE", "level-ini"))));
+        when(census.member("member-10")).thenReturn(member("member-10", "10", "Marc Prova", List.of(new ActivityMemberAccess.Dog("dog-10", "ACTIVE", "level-ini", "Dog"))));
+        when(census.member("member-9")).thenReturn(member("member-9", "9", "Núria Prova", List.of(new ActivityMemberAccess.Dog("dog-9", "ACTIVE", "level-ini", "Dog"))));
         var pool = members.pool(Set.of());
         assertThat(pool).extracting(DemoMembers.Candidate::memberId).containsExactly("member-9", "member-10");
         assertThat(pool.getFirst()).isEqualTo(NURIA);
@@ -71,13 +71,13 @@ class DemoMembersSurvivorsTest {
 
     @Test void E11_T06_thePoolLeavesOutDogsThatAreNotActive() {
         when(census.activeIds()).thenReturn(List.of("member-9"));
-        when(census.member("member-9")).thenReturn(member("member-9", "9", "Núria Prova", List.of(new ActivityMemberAccess.Dog("dog-9", "ACTIVE", "level-ini"),
-                new ActivityMemberAccess.Dog("dog-8", "INACTIVE", "level-ini"), new ActivityMemberAccess.Dog("dog-7", "PENDING", "level-ini"))));
+        when(census.member("member-9")).thenReturn(member("member-9", "9", "Núria Prova", List.of(new ActivityMemberAccess.Dog("dog-9", "ACTIVE", "level-ini", "Dog"),
+                new ActivityMemberAccess.Dog("dog-8", "INACTIVE", "level-ini", "Dog"), new ActivityMemberAccess.Dog("dog-7", "PENDING", "level-ini", "Dog"))));
         assertThat(members.pool(Set.of())).extracting(DemoMembers.Candidate::dogId).containsExactly("dog-9");
     }
 
     @Test void E11_T06_aMemberWithoutAnActiveDogOfTheLevelFailsWithNotFound() {
-        when(census.member("member-9")).thenReturn(member("member-9", "9", "Núria Prova", List.of(new ActivityMemberAccess.Dog("dog-9", "ACTIVE", "level-adv"))));
+        when(census.member("member-9")).thenReturn(member("member-9", "9", "Núria Prova", List.of(new ActivityMemberAccess.Dog("dog-9", "ACTIVE", "level-adv", "Dog"))));
         assertThatThrownBy(() -> members.member("member-9", "level-ini"))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.code()).isEqualTo(ErrorCode.NOT_FOUND);

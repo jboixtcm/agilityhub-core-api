@@ -164,7 +164,7 @@ class TemplateVariableParityIT extends AbstractIntegrationTest {
         // Training: Friday 8:00–8:30 on Central; one cancelled by the club with a note.
         mongo.insert(training(TRAINING, TrainingBookingState.ACTIVE, null)); mongo.insert(training(TRAINING_CANCELLED, TrainingBookingState.CANCELLED_BY_CLUB, "El ring és en obres."));
         // Activities: a published seminar on Saturday 17 with Laura registered.
-        mongo.insert(activity()); mongo.insert(new ActivityRegistration("par-registration", CLUB, ACTIVITY, LAURA, RegistrationState.ACTIVE, RegistrationOrigin.APP,
+        mongo.insert(activity()); mongo.insert(new ActivityRegistration("par-registration", CLUB, ACTIVITY, LAURA, null, null, RegistrationState.ACTIVE, RegistrationOrigin.APP,
                 NOW.minusSeconds(86_400), new ActivityRegistration.RegisteredBy("par-laura", null, "Laura Serra"), null, null, null, null, null, local("2026-10-17T10:00"), null,
                 null, NOW, "par-laura", NOW, "par-laura"));
         // Follow-up: Marta's task for Duna. Weeks: the week of Monday 12, validated.

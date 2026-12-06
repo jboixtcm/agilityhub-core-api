@@ -27,7 +27,7 @@ public class ActivitiesErasure implements ErasureCheck, ErasureStep {
     }
     @Override public ErasureEffect erase(ErasureSubject subject) {
         var effect = ErasureEffect.builder();
-        erasure.erase(subject.memberIds(), subject.accountIds()).forEach(effect::count);
+        erasure.erase(subject.memberIds(), subject.accountIds(), subject.dogIds(), subject.placeholders().dog()).forEach(effect::count);
         return effect.build();
     }
 }

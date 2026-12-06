@@ -775,7 +775,7 @@ class ErasureIT extends PrivacyItFixtures {
         raw("bookings", "_id", "booking-cancelled-by-montse", "clubId", CLUB, "memberId", "active", "dogId", "other-dog", "state", "CANCELLED",
                 "classStartsAt", Instant.parse("2026-07-08T18:00:00Z"), "bookedBy", map("accountId", "active-account", "displayName", "Fictional Active"),
                 "cancelledBy", map("accountId", "montse-account", "role", "INSTRUCTOR", "displayName", "Fictional Name"));
-        raw("activity_registrations", "_id", "registration-by-montse", "clubId", CLUB, "memberId", "active", "state", "CANCELLED",
+        raw("activity_registrations", "_id", "registration-by-montse", "clubId", CLUB, "memberId", "active", "dogId", "kiwi", "dogName", "Kiwi", "state", "CANCELLED",
                 "registeredBy", map("accountId", "montse-account", "displayName", "Fictional Name"));
         // The other club's documents are that club's: its part of an erasure runs there.
         raw("bookings", "_id", "booking-other-club", "clubId", OTHER, "memberId", "elsewhere", "state", "CANCELLED",
@@ -835,6 +835,7 @@ class ErasureIT extends PrivacyItFixtures {
             assertThat(censusErasure.erase(subject).documents()).containsEntry("members", 2L);
             assertThat(bookingsErasure.erase(subject).documents()).doesNotContainKey("bookings");
             assertThat(activitiesErasure.erase(subject).documents()).isEmpty();
+            assertThat(document("activity_registrations", "registration-by-montse")).containsEntry("dogName", "Gos suprimit");
         }
         assertThat(document("members", "applicant").get("version", Number.class).longValue()).as("the claim's write moves the census version").isEqualTo(1L);
     }

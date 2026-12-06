@@ -14,7 +14,7 @@ public class MemberActivityRows implements MemberActivityRowsPort {
     @Override public List<Row> live(String memberId) {
         return queries.liveRegistrationsFor(memberId).stream().map(r -> new Row(r.get("id").toString(), r.get("activityId").toString(), r.get("state").toString(),
                 Objects.toString(r.get("title"), ""),
-                (Instant) r.get("startsAt"), r.get("startsAtLocal").toString(), (String) r.get("endsAtLocal"), (String) r.get("ringName"))).toList();
+                (Instant) r.get("startsAt"), r.get("startsAtLocal").toString(), (String) r.get("endsAtLocal"), (String) r.get("ringName"), (String) r.get("dogId"))).toList();
     }
     @Override public List<Bookable> bookable(String memberId, String dogId) {
         return queries.bookableFor(memberId, dogId).stream().map(r -> new Bookable(r.get("id").toString(), Objects.toString(r.get("title"), ""),

@@ -89,7 +89,7 @@ public class ActivityProjection {
     }
     /** `ranks` are the activity's {@link #waitlistRanks(String)}; a registration that is not WAITLISTED reads `null` whatever they say. */
     public Map<String,Object> registration(ActivityRegistration r,Activity a,Map<String,Integer> ranks) {
-        return object("id",r.id(),"activityId",a.id(),"memberId",r.memberId(),"state",r.state(),"origin",r.origin(),"position",r.position(),
+        return object("id",r.id(),"activityId",a.id(),"memberId",r.memberId(),"dogId",r.dogId(),"dogName",r.dogName(),"state",r.state(),"origin",r.origin(),"position",r.position(),
                 "waitlistRank",r.state()==RegistrationState.WAITLISTED?ranks.get(r.id()):null,"activity",registeredActivity(a),
                 "registeredAt",r.registeredAt(),"registeredBy",object("displayName",r.registeredBy().displayName(),"viaClub",r.registeredBy().impersonatedMemberId()!=null),
                 "cancellableUntil",CancellationDeadline.deadline(context.deadlinePolicy(),r.state(),context.times(a),context.impersonated()),

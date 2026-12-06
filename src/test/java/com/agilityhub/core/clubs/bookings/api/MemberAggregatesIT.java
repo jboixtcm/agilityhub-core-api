@@ -61,7 +61,7 @@ class MemberAggregatesIT extends BookingFixtures {
         a.put("slug", id); a.put("documents", List.of()); a.put("ringBlockIds", List.of()); a.put("version", 0);
         mongo.insert(mapper.convertValue(a, Activity.class));
         if (memberId != null) {
-            mongo.insert(new ActivityRegistration(id + "-r", CLUB, id, memberId, RegistrationState.ACTIVE, RegistrationOrigin.APP, NOW,
+            mongo.insert(new ActivityRegistration(id + "-r", CLUB, id, memberId, null, null, RegistrationState.ACTIVE, RegistrationOrigin.APP, NOW,
                     new ActivityRegistration.RegisteredBy("s08-laura", null, "Laura"), 1, null, null, null, null, local(date + "T18:30"), null, 0L, NOW, "s08-laura", NOW, "s08-laura"));
         }
     }
@@ -319,7 +319,7 @@ class MemberAggregatesIT extends BookingFixtures {
                 .containsExactly("Torneig fictici:2026-10-10T18:30:20");
         activity("s08-mine", "2026-10-11", "s08-m-laura");
         assertThat(bookable("laura", "s08-d-duna", 200).path("activities")).extracting(a -> a.path("id").asText() + ":" + a.path("rowState").asText())
-                .containsExactly("s08-open:OPEN", "s08-mine:REGISTERED");
+                .containsExactly("s08-open:OPEN", "s08-mine:DOG_UNASSIGNED");
     }
 
     @Test void T_08_26_aggregatesAreMemberOnlyAndTenantScoped() throws Exception {
