@@ -78,6 +78,10 @@ class E4PersistenceIT extends AbstractIntegrationTest {
             activities.insert(entity(Activity.class, "activity-one", A, Map.of("slug", "example-event")));
             assertThatThrownBy(() -> activities.insert(entity(Activity.class, "activity-two", A, Map.of("slug", "example-event")))).isInstanceOf(DuplicateKeyException.class);
             registrations.insert(registration("cancelled-1", A, "CANCELLED")); registrations.insert(registration("cancelled-2", A, "CANCELLED"));
+            registrations.insert(registration("first-place", A, "ACTIVE", "dog-one"));
+            registrations.insert(registration("second-place", A, "ACTIVE", "dog-two"));
+            assertThatThrownBy(() -> registrations.insert(registration("duplicate-place", A, "WAITLISTED", "dog-two")))
+                    .isInstanceOf(DuplicateKeyException.class);
             registrations.insert(registration("active", A, "ACTIVE"));
             assertThatThrownBy(() -> registrations.insert(registration("waiting", A, "WAITLISTED"))).isInstanceOf(DuplicateKeyException.class);
             registrations.deleteById("active"); registrations.insert(registration("waiting", A, "WAITLISTED"));
@@ -94,20 +98,25 @@ class E4PersistenceIT extends AbstractIntegrationTest {
                 "class_sessions", List.of("clubId,date,state", "clubId,startsAt", "clubId,weekId", "clubId,ringId,startsAt", "clubId,state,endsAt"),
                 "ring_blocks", List.of("clubId,ringId,from,to", "clubId,from"),
                 "activities", List.of("clubId,slug", "clubId,state,startsAt", "clubId,date"),
-                "activity_registrations", List.of("clubId,activityId,memberId", "clubId,memberId,activityStartsAt,state", "clubId,activityId,state,position"));
+                "activity_registrations", List.of("clubId,activityId,memberId,dogId", "clubId,memberId,activityStartsAt,state", "clubId,activityId,state,position"));
         expected.forEach((name, keys) -> {
             var indexes = mongo.getCollection(name).listIndexes().into(new ArrayList<>());
             assertThat(indexes.stream().map(index -> String.join(",", index.get("key", Document.class).keySet())))
                     .containsAll(keys);
             if (name.equals("activity_registrations")) {
-                var live = indexes.stream().filter(i -> i.containsKey("partialFilterExpression")).findFirst().orElseThrow();
+                var live = indexes.stream().filter(i -> "registration_club_activity_member_dog_live".equals(i.getString("name"))).findFirst().orElseThrow();
                 assertThat(live.getBoolean("unique")).isTrue();
                 assertThat(live.get("partialFilterExpression", Document.class).toJson()).contains("ACTIVE", "WAITLISTED").doesNotContain("CANCELLED");
             }
         });
     }
     private ActivityRegistration registration(String id, String club, String state) {
-        return entity(ActivityRegistration.class, id, club, Map.of("activityId", "activity-a", "memberId", "member-a", "state", state));
+        return registration(id, club, state, null);
+    }
+    private ActivityRegistration registration(String id, String club, String state, String dogId) {
+        var fields = new LinkedHashMap<String, Object>(Map.of("activityId", "activity-a", "memberId", "member-a", "state", state));
+        if (dogId != null) { fields.put("dogId", dogId); }
+        return entity(ActivityRegistration.class, id, club, fields);
     }
     @Test void T_06_20_storageUsesTimeBandsRiskOriginAndCountsEmbeddedClassesWithFinalStates() {
         try (var scope = TenantContext.open(A)) {

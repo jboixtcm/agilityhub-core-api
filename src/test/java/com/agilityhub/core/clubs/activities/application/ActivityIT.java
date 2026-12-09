@@ -225,6 +225,25 @@ class ActivityIT extends ActivityFixtures {
             assertThat(activities.require(id).counters()).isEqualTo(new Activity.Counters(1, 0));
         }
     }
+    @Test void T_07_16_staffRosterAndCapacityCountEachRegisteredDog() throws Exception {
+        String activity = published(2, false).path("id").asText();
+        mongo.save(new Document("_id", "second-dog").append("clubId", CLUB).append("memberId", "m0")
+                .append("name", "Second").append("status", "ACTIVE").append("levelId", "s07-D"), "dogs");
+        var first = call("POST", "/activity-registrations", Map.of("activityId", activity, "dogId", "dog-m0"), "m0", "MEMBER", 201);
+        var second = call("POST", "/activity-registrations", Map.of("activityId", activity, "dogId", "second-dog"), "m0", "MEMBER", 201);
+        assertThat(second.path("id")).isNotEqualTo(first.path("id"));
+        var rows = call("GET", "/activities/" + activity + "/registrations", null, "admin", "ADMIN", 200).path("items");
+        assertThat(rows).hasSize(2).allSatisfy(row -> {
+            assertThat(row.path("state").asText()).isEqualTo("ACTIVE");
+            assertThat(row.path("member").path("id").asText()).isEqualTo("m0");
+            assertThat(row.path("member").path("dogNames")).hasSize(1);
+        });
+        assertThat(rows).extracting(row -> row.path("member").path("dogNames").get(0).asText())
+                .containsExactlyInAnyOrder(first.path("dogName").asText(), second.path("dogName").asText());
+        try (var tenant = TenantContext.open(CLUB)) {
+            assertThat(activities.require(activity).counters()).isEqualTo(new Activity.Counters(2, 0));
+        }
+    }
     @Test void T_07_17_publicApiIsLocalizedKeyScopedAndContainsNoPersonalData() throws Exception {
         String id=published(5,false).path("id").asText();register(id,"m0",false,201);
         mvc.perform(get("/api/v1/public/"+CLUB+"/activities")).andExpect(status().isForbidden());
