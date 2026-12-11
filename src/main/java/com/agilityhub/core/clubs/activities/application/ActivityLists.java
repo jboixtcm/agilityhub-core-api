@@ -23,15 +23,15 @@ public class ActivityLists implements ListProvider {
         var fields=activity?List.of("id","title","date","rings","registrations","state","type","slug","registrationTo","createdAt",
                         "typeDisplay","startTime","endTime","allRings","location","maxPlaces")
                 // The keys of ActivityRegistrationListItem (E5-T20): registrationId is the row id; waitlistRank is computed when it is read.
-                :List.of("registrationId","member","state","position","waitlistRank","origin","registeredAt","cancelledAt","cancelReason");
+                :List.of("registrationId","member","dogName","state","position","waitlistRank","origin","registeredAt","cancelledAt","cancelReason");
         var filters=new LinkedHashMap<String,ListDefinition.Field>(); filters.put("id",new ListDefinition.Field("_id",ListDefinition.Type.TEXT));
         if(activity) {
             for(String f:List.of("state","type","date","ringId","levelId","deleted","registrationOpen","upcoming")) filters.put(f,new ListDefinition.Field(
                     f.equals("ringId")?"ringIds":f.equals("levelId")?"levelIds":f,f.equals("date")?ListDefinition.Type.DATE:Set.of("deleted","registrationOpen","upcoming").contains(f)?ListDefinition.Type.BOOLEAN:ListDefinition.Type.TEXT));
         } else for(String f:List.of("activityId","state","origin","registeredAt","memberId")) filters.put(f,new ListDefinition.Field(f,f.equals("registeredAt")?ListDefinition.Type.INSTANT:ListDefinition.Type.TEXT));
         var sorts=activity?Map.of("date","date","title","title","state","state","createdAt","createdAt"):Map.of("registeredAt","registeredAt","position","position","memberLastName","memberLastName");
-        var columns=activity?List.of("title","date","rings","registrations","state","type","slug","registrationTo"):List.of("member","state","position","origin","registeredAt","cancelledAt","cancelReason");
-        var defaults=activity?columns.subList(0,5):columns.subList(0,5);
+        var columns=activity?List.of("title","date","rings","registrations","state","type","slug","registrationTo"):List.of("member","dogName","state","position","origin","registeredAt","cancelledAt","cancelReason");
+        var defaults=activity?columns.subList(0,5):columns.subList(0,6);
         var definition=new ListDefinition(key,filters,sorts,activity?List.of("title"):List.of("member.fullName"),columns,defaults,List.of(activity?"date,desc":"registeredAt,asc"),Set.copyOf(fields));
         var stages=new ArrayList<Document>();
         if(activity) {
@@ -47,20 +47,13 @@ public class ActivityLists implements ListProvider {
             stages.add(new Document("$set",new Document("rings",new Document("$map",new Document("input","$ringRows").append("as","ring")
                     .append("in",new Document("id","$$ring._id").append("name","$$ring.name").append("color","$$ring.color"))))));
         } else {
-            stages.add(new Document("$lookup", new Document("from", "dogs").append("localField", "memberId")
-                    .append("foreignField", "memberId").append("let", new Document("club", "$clubId"))
-                    .append("pipeline", List.of(new Document("$match", new Document("status", "ACTIVE")
-                                    .append("$expr", new Document("$eq", List.of("$clubId", "$$club")))),
-                            new Document("$sort", new Document("name", 1).append("_id", 1)),
-                            new Document("$project", new Document("_id", 0).append("name", 1))))
-                    .append("as", "registeredMemberDogs")));
             stages.add(lookup("members",new Document("$eq",List.of("$_id","$$ref")),new Document("ref","$memberId"),"memberRows"));
             stages.add(new Document("$set",new Document("person",new Document("$arrayElemAt",List.of("$memberRows",0)))));
             stages.add(new Document("$set",new Document("registrationId","$_id").append("memberLastName","$person.lastName1")
                     .append("member",new Document("id","$memberId").append("fullName",new Document("$trim",new Document("input",new Document("$concat",List.of(
                             new Document("$ifNull",List.of("$person.firstName",""))," ",new Document("$ifNull",List.of("$person.lastName1",""))," ",new Document("$ifNull",List.of("$person.lastName2","")))))))
                             .append("memberNumber",new Document("$convert",new Document("input","$person.memberNumber").append("to","string").append("onNull", "")))
-                            .append("dogNames", new Document("$cond", List.of(new Document("$ifNull", List.of("$dogId", false)), List.of("$dogName"), "$registeredMemberDogs.name")))
+                            .append("dogNames", new Document("$cond", List.of(new Document("$ifNull", List.of("$dogId", false)), List.of("$dogName"), List.of())))
                             .append("phones",new Document("$ifNull",List.of("$person.phones",List.of())))
                             .append("emails",new Document("$map",new Document("input",new Document("$ifNull",List.of("$person.contactEmails",List.of()))).append("as","email").append("in","$$email.email"))))));
         }
@@ -70,7 +63,7 @@ public class ActivityLists implements ListProvider {
             output.put("typeDisplay",new Document("type","$type").append("label","$typeLabel")); output.put("allRings","$ringIds"); output.put("location","$location");
         }
         return new ListDataset(definition,activity?"activities":"activity_registrations",stages,output,
-                Set.of("date","registrationTo","position","cancelledAt","cancelReason","startTime","endTime","maxPlaces"),(field,value) -> Objects.toString(value,""),
+                Set.of("dogName","date","registrationTo","position","cancelledAt","cancelReason","startTime","endTime","maxPlaces"),(field,value) -> Objects.toString(value,""),
                 activity?columns():java.util.function.UnaryOperator.identity());
     }
     /**

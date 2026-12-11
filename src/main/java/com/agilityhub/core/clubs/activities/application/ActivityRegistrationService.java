@@ -40,7 +40,9 @@ public class ActivityRegistrationService {
                     !assigning && !own.isEmpty(),dogId,context.clock.instant());
             if (assigning) {
                 var old = own.getFirst();
-                return registrations.update(old.assignDog(dog.id(), dog.name(), context.clock.instant(), context.actor()), old.version());
+                var updated = registrations.update(old.assignDog(dog.id(), dog.name(), context.clock.instant(), context.actor()), old.version());
+                if (context.impersonated()) { audit.assigned(old, updated); }
+                return updated;
             }
             boolean full=a.maxPlaces()!=null && a.counters().active()>=a.maxPlaces();
             boolean waitlist=context.enabled(Module.WAITLIST) && a.waitlistEnabled();

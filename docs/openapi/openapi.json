@@ -865,6 +865,9 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "dogName" : {
+            "type" : [ "string", "null" ]
+          },
           "member" : {
             "$ref" : "#/components/schemas/ActivityRegistrationMember"
           },
@@ -901,7 +904,7 @@
       "ActivityRegistrationMember" : {
         "properties" : {
           "dogNames" : {
-            "description" : "Registered dog, or active member dogs for an older unassigned place.",
+            "description" : "Registered dog, empty for an unassigned place.",
             "items" : {
               "type" : "string"
             },
@@ -1089,7 +1092,7 @@
             "type" : "string"
           },
           "rowState" : {
-            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE" ],
+            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "DOG_UNASSIGNED" ],
             "type" : "string"
           },
           "startTime" : {
@@ -2299,6 +2302,9 @@
           },
           "id" : {
             "type" : "string"
+          },
+          "registrationId" : {
+            "type" : [ "string", "null" ]
           },
           "rowState" : {
             "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "WAITLISTED", "REGISTERED", "DOG_UNASSIGNED" ],
@@ -15227,6 +15233,9 @@
           "allRings" : {
             "type" : "boolean"
           },
+          "assignableRegistrationId" : {
+            "type" : [ "string", "null" ]
+          },
           "cancellableUntil" : {
             "format" : "date-time",
             "type" : "string"
@@ -15311,8 +15320,11 @@
             "type" : "array"
           },
           "rowState" : {
-            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE" ],
+            "enum" : [ "OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "DOG_UNASSIGNED" ],
             "type" : "string"
+          },
+          "selectedDogId" : {
+            "type" : [ "string", "null" ]
           },
           "selectedDogName" : {
             "type" : [ "string", "null" ]
@@ -30124,7 +30136,7 @@
         "tags" : [ "clubs.activities" ],
         "x-columns" : [ ],
         "x-exportable" : true,
-        "x-fields" : [ "registrationId", "member", "state", "position", "waitlistRank", "origin", "registeredAt", "cancelledAt", "cancelReason" ],
+        "x-fields" : [ "registrationId", "member", "dogName", "state", "position", "waitlistRank", "origin", "registeredAt", "cancelledAt", "cancelReason" ],
         "x-filter-operators" : { },
         "x-filterable" : [ "state", "origin", "registeredAt", "memberId", "id" ],
         "x-sortable" : [ "registeredAt", "position", "memberLastName" ]
@@ -30670,6 +30682,9 @@
           "key" : "member"
         }, {
           "defaultVisible" : true,
+          "key" : "dogName"
+        }, {
+          "defaultVisible" : true,
           "key" : "state"
         }, {
           "defaultVisible" : true,
@@ -30688,7 +30703,7 @@
           "key" : "cancelReason"
         } ],
         "x-exportable" : false,
-        "x-fields" : [ "registrationId", "member", "state", "position", "waitlistRank", "origin", "registeredAt", "cancelledAt", "cancelReason" ],
+        "x-fields" : [ "registrationId", "member", "dogName", "state", "position", "waitlistRank", "origin", "registeredAt", "cancelledAt", "cancelReason" ],
         "x-filter-operators" : { },
         "x-filterable" : [ "activityId", "state", "origin", "registeredAt", "memberId", "id" ],
         "x-sortable" : [ "registeredAt", "position", "memberLastName" ]
@@ -59781,6 +59796,13 @@
         }, {
           "in" : "query",
           "name" : "dogId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "registrationId",
           "required" : false,
           "schema" : {
             "type" : "string"

@@ -57,8 +57,8 @@ class ListExportTest {
     @Test void registrationFilesUseOnlyVisibleMemberFieldsAndLocalTimes() throws Exception {
         var renderer = new ListExportRenderer();
         Map<String,Object> row = Map.of("member", Map.of("id","private-id","fullName","Alex Sol","dogNames",List.of("Roc","Duna"),
-                "emails",List.of("private@example.test")), "state","ACTIVE","origin","BACKOFFICE","registeredAt","2026-11-29T19:00:00Z");
-        var columns = List.of("member","state","registeredAt","origin");
+                "emails",List.of("private@example.test")), "dogName","Roc","state","ACTIVE","origin","BACKOFFICE","registeredAt","2026-11-29T19:00:00Z");
+        var columns = List.of("member","dogName","state","registeredAt","origin");
         for (String format : List.of("xlsx","pdf")) {
             var out = new java.io.ByteArrayOutputStream();
             renderer.renderTo(format,"Club","#333333","activity-registrations",columns,List.of(row),Locale.forLanguageTag("ca"),
@@ -76,7 +76,7 @@ class ListExportTest {
                     result = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
                 }
             }
-            assertThat(result).contains("Abonat","Alex","Roc","Duna","20:00","club").doesNotContain("private-id","private@example.test","BACKOFFICE");
+            assertThat(result).contains("Abonat","Alex","Gos","Roc","20:00","club").doesNotContain("Duna","private-id","private@example.test","BACKOFFICE");
         }
     }
     @Test void Word_20261030_censusExportsHaveVisibleValuesAndTabularHeadings() throws Exception {

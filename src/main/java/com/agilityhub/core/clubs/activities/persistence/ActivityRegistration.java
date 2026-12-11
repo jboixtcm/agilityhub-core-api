@@ -10,7 +10,7 @@ import com.agilityhub.core.clubs.activities.domain.*;
 
 @Document("activity_registrations")
 public record ActivityRegistration(@Id String id, String clubId,
-        String activityId, String memberId, String dogId, String dogName, @com.agilityhub.core.shared.domain.audit.AuditField RegistrationState state, @com.agilityhub.core.shared.domain.audit.AuditField RegistrationOrigin origin, Instant registeredAt,
+        String activityId, String memberId, @com.agilityhub.core.shared.domain.audit.AuditField String dogId, String dogName, @com.agilityhub.core.shared.domain.audit.AuditField RegistrationState state, @com.agilityhub.core.shared.domain.audit.AuditField RegistrationOrigin origin, Instant registeredAt,
         @com.agilityhub.core.shared.domain.audit.AuditField RegisteredBy registeredBy, Integer position, Instant promotedAt, Instant cancelledAt, @com.agilityhub.core.shared.domain.audit.AuditField CancelledBy cancelledBy,
         @com.agilityhub.core.shared.domain.audit.AuditField RegistrationCancelReason cancelReason, Instant activityStartsAt, String upfrontPaymentId,
         @Version Long version, Instant createdAt, String createdByAccountId, Instant updatedAt, String updatedByAccountId) implements TenantEntity {

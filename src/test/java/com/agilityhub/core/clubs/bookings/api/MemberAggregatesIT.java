@@ -111,10 +111,10 @@ class MemberAggregatesIT extends BookingFixtures {
                 .header("Accept-Language", "es").with(as("laura"))).andReturn().getResponse().getContentAsString());
         assertThat(es.at("/reservations/0/title").asText()).isEqualTo("Entrenamiento"); assertThat(es.at("/reservations/1/title").asText()).isEqualTo("Clase Classe wed");
 
-        // One dog: its rows and the member's activity; the counters follow the filter.
+        // One dog: only its assigned rows; the counters follow the filter.
         var duna = home("laura", "s08-d-duna", 200);
         assertThat(duna.path("selectedDogId").asText()).isEqualTo("s08-d-duna");
-        assertThat(duna.path("reservations")).extracting(r -> r.path("type").asText()).containsExactly("CLASS", "CLASS_WAITLIST", "ACTIVITY");
+        assertThat(duna.path("reservations")).extracting(r -> r.path("type").asText()).containsExactly("CLASS", "CLASS_WAITLIST");
         // «amb {gos} només amb Tots»: with a dog selected no row names it, and the class labels still come through.
         assertThat(duna.path("reservations")).allSatisfy(r -> assertThat(r.path("dogName").isNull()).isTrue());
         assertThat(duna.at("/reservations/0/title").asText()).isEqualTo("Classe Classe wed"); assertThat(duna.at("/reservations/1/ringName").asText()).isEqualTo("Central");
@@ -124,7 +124,7 @@ class MemberAggregatesIT extends BookingFixtures {
         cancel(as("laura"), wed.path("id").asText(), 200);
         var late = home("laura", "s08-d-duna", 200);
         assertThat(late.at("/limits/currentWeek/count").asInt()).isEqualTo(1);
-        assertThat(late.path("reservations")).extracting(r -> r.path("type").asText()).containsExactly("CLASS_WAITLIST", "ACTIVITY");
+        assertThat(late.path("reservations")).extracting(r -> r.path("type").asText()).containsExactly("CLASS_WAITLIST");
         // The instructor shows inside the 24 h window.
         var rock = home("laura", "s08-d-rock", 200).at("/reservations/0");
         assertThat(rock.path("startsAtLocal").asText()).isEqualTo("2026-10-08T17:40"); assertThat(rock.path("instructorName").asText()).isEqualTo("Estela");
@@ -133,7 +133,7 @@ class MemberAggregatesIT extends BookingFixtures {
 
         // Past rows (endsAt ≤ now) leave the list.
         clock.setInstant(local("2026-10-07T08:30"));
-        assertThat(home("laura", "s08-d-rock", 200).path("reservations")).extracting(r -> r.path("type").asText()).containsExactly("CLASS", "ACTIVITY");
+        assertThat(home("laura", "s08-d-rock", 200).path("reservations")).extracting(r -> r.path("type").asText()).containsExactly("CLASS");
         clock.setInstant(NOW);
 
         // Foreign dog → 404 DOG_NOT_ACCESSIBLE; a group member sees the group's dogs too.
@@ -172,7 +172,7 @@ class MemberAggregatesIT extends BookingFixtures {
         // A ring without a colour sends null.
         mongo.updateFirst(Query.query(Criteria.where("_id").is("s08-ring")), new Update().unset("color"), "rings");
         assertThat(home("laura", "s08-d-duna", 200).path("reservations")).extracting(r -> r.path("type").asText() + ":" + r.path("ringColor").isNull())
-                .containsExactly("CLASS:true", "CLASS_WAITLIST:true", "ACTIVITY:true");
+                .containsExactly("CLASS:true", "CLASS_WAITLIST:true");
     }
 
     @Test void T_07_27_homeHasNoActivityRowsWhileActivitiesIsOffAndShowsThemAgainAfter() throws Exception {

@@ -77,6 +77,22 @@ class ActivityConcurrencyIT extends ActivityFixtures {
         assertThat(registrationSeq(id) - seq).as("the held $inc and the retried registration").isEqualTo(2);
     }
 
+    @Test void T_07_16_parallelAssignmentsKeepOnePlaceAndItsWaitlistPosition() throws Exception {
+        String id = published(1, false).path("id").asText();
+        register(id, "m1", false, 201);
+        var previous = register(id, "m0", true, 201);
+        mongo.save(new org.bson.Document("_id","second-dog").append("clubId",CLUB).append("memberId","m0")
+                .append("name","Second").append("status","ACTIVE").append("levelId","s07-D"),"dogs");
+        var replies = ConcurrencySupport.parallel(2, i -> () -> send("/activity-registrations",
+                Map.of("activityId",id,"dogId",i == 0 ? "dog-m0" : "second-dog","previousRegistrationId",previous.path("id").asText()),"m0"));
+        assertThat(replies).extracting(r -> r.status()).containsExactlyInAnyOrder(201,409);
+        try (var tenant = TenantContext.open(CLUB)) {
+            var place = registrations.require(previous.path("id").asText());
+            assertThat(place.position()).isEqualTo(1);
+            assertThat(place.state()).isEqualTo(RegistrationState.WAITLISTED);
+            assertThat(activities.require(id).counters()).isEqualTo(new Activity.Counters(1,1));
+        }
+    }
     @Test void T_07_25_lanesOffConcurrentCancellationsPromoteAtMostOnceAndKeepCountersCoherent() throws Exception {
         for (int round = 0; round < 3; round++) {
             String id = published(2, false).path("id").asText();

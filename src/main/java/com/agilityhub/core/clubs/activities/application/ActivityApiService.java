@@ -49,7 +49,7 @@ public class ActivityApiService {
     public String registrationActivityId(String id) { return registrations.activityOf(id); }
     public Map<String,Object> cancelRegistration(String id,String reason) { var r=registrations.cancel(id,reason); return projection.registration(r,service.require(r.activityId())); }
     public Map<String,Object> mine(String dogId) { return queries.mine(dogId); }
-    public Map<String,Object> detail(String id,String dogId) { return queries.detail(id,dogId); }
+    public Map<String,Object> detail(String id,String dogId,String registrationId) { return queries.detail(id,dogId,registrationId); }
     public ListPage<Map<String,Object>> list(MultiValueMap<String,String> params) { return lists.list("activities",ActivityLists.params(params)); }
     public FilterValues facets(String field,MultiValueMap<String,String> params) { return lists.facets("activities",field,ActivityLists.params(params)); }
     /**

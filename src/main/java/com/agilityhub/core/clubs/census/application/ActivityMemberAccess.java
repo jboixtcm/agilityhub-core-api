@@ -27,14 +27,13 @@ public class ActivityMemberAccess {
         String account = user.impersonation() == null ? user.accountId() : user.impersonation().actorAccountId();
         return access.members.matching(Criteria.where("accountId").is(account)).stream().findFirst().map(m -> map(m.bookingBlock)).orElse(Map.of());
     }
-    public record LeagueEntry(String dog, String handler) { }
-    public record Participant(String memberId, String dogId) { }
+    public record LeagueEntry(String dog, String handler, String levelId) { }
+    public record Participant(String memberId, String dogId, String dogName) { }
     public List<LeagueEntry> leagueEntries(List<Participant> participants) {
         if (participants.isEmpty()) { return List.of(); }
-        var legacyMembers = participants.stream().filter(p -> p.dogId() == null).map(Participant::memberId).toList();
         var dogIds = participants.stream().map(Participant::dogId).filter(Objects::nonNull).toList();
-        var dogs = access.dogs.matching(new Criteria().orOperator(Criteria.where("memberId").in(legacyMembers).and("status").is("ACTIVE"),
-                Criteria.where("_id").in(dogIds)));
+        var byId = new HashMap<String, com.agilityhub.core.clubs.census.persistence.Dog>();
+        access.dogs.matching(Criteria.where("_id").in(dogIds)).forEach(dog -> byId.put(dog.id, dog));
         var names = new HashMap<String, String>();
         var memberIds = participants.stream().map(Participant::memberId).distinct().toList();
         for (var member : access.members.matching(Criteria.where("_id").in(memberIds).and("erasedAt").is(null))) {
@@ -42,19 +41,23 @@ public class ActivityMemberAccess {
         }
         var entries = new ArrayList<LeagueEntry>();
         for (var participant : participants) {
-            if (!names.containsKey(participant.memberId())) { continue; }
-            for (var dog : dogs) {
-                boolean included = participant.dogId() == null
-                        ? participant.memberId().equals(dog.memberId) && "ACTIVE".equals(dog.status)
-                        : participant.dogId().equals(dog.id);
-                if (included) {
-                    entries.add(new LeagueEntry(dog.name, dog.handlerName == null || dog.handlerName.isBlank()
-                            ? Objects.toString(names.get(participant.memberId()), "") : dog.handlerName));
-                }
-            }
+            var dog = byId.get(participant.dogId());
+            String name = dog == null ? participant.dogName() : dog.name;
+            String handler = dog == null || dog.handlerName == null || dog.handlerName.isBlank()
+                    ? names.getOrDefault(participant.memberId(), "") : dog.handlerName;
+            entries.add(new LeagueEntry(name, handler, dog == null ? null : dog.levelId));
         }
-        entries.sort(Comparator.comparing(LeagueEntry::dog, String.CASE_INSENSITIVE_ORDER).thenComparing(LeagueEntry::handler));
+        entries.sort(Comparator.comparing(LeagueEntry::dog, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(LeagueEntry::handler));
         return entries;
+    }
+    public List<Dog> accessibleActiveDogs(Member member) {
+        var reachable = access.reachableMemberIds(member.id());
+        if (reachable.size() == 1 && reachable.contains(member.id())) {
+            return member.dogs().stream().filter(d -> "ACTIVE".equals(d.status())).toList();
+        }
+        return access.dogs.matching(Criteria.where("memberId").in(reachable).and("status").is("ACTIVE"))
+                .stream().map(d -> new Dog(d.id, d.status, d.levelId, d.name)).toList();
     }
     public Dog selectedDog(Member member, String dogId) {
         if (dogId == null) { return null; }

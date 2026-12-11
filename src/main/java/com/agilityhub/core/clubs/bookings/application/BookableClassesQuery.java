@@ -90,7 +90,7 @@ public class BookableClassesQuery {
         // S08 §9: with ACTIVITIES off screen 04 has no «Activitats» block at all, so it is absent like `pack` and `singleClass`.
         out.put("activities", com.agilityhub.core.shared.application.CurrentUser.bookingsOnly() || !context.enabled(Module.ACTIVITIES) ? null : activities.bookable(memberId, dog.id()).stream()
                 .map(a -> BookingViews.map("id", a.id(), "title", a.title(), "startsAtLocal", a.startsAtLocal(), "freeSeats", a.freeSeats(),
-                        "rowState", a.rowState(), "startTime", a.startTime(), "endTime", a.endTime(), "waiting", a.waiting())).toList());
+                        "registrationId", a.registrationId(), "rowState", a.rowState(), "startTime", a.startTime(), "endTime", a.endTime(), "waiting", a.waiting())).toList());
         var entries = waitlist.liveForDogs(List.of(dog.id()), now);
         out.put("classes", classes(dog, owner, blocked != null, pack, terms, now, entries));
         if (context.enabled(Module.WAITLIST)) {

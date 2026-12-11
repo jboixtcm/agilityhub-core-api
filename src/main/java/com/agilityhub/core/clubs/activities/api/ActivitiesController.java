@@ -212,7 +212,7 @@ public class ActivitiesController {
     @GetMapping("/api/v1/activities/{id}/registrations")
     @PreAuthorize("hasAnyRole('ADMIN','INSTRUCTOR')")
     @ListContract(filterable = {"state", "origin", "registeredAt", "memberId", "id"}, sortable = {"registeredAt", "position", "memberLastName"}, paged = true, exportable = true,
-            fields = {"registrationId", "member", "state", "position", "waitlistRank", "origin", "registeredAt", "cancelledAt", "cancelReason"})
+            fields = {"registrationId", "member", "dogName", "state", "position", "waitlistRank", "origin", "registeredAt", "cancelledAt", "cancelReason"})
     @ContractErrors({VALIDATION_ERROR, NOT_FOUND, IMPERSONATION_DENIED, INVALID_FILTER})
     @Operation(summary = "registrations", description = "Roles: ADMIN, INSTRUCTOR. The activity comes from the path only: appliedFilters lists the query's filters, and filter=activityId is INVALID_FILTER. Without fields every item property is sent (null where it does not apply); with fields an item has registrationId and the requested keys only. Export through /activity-registrations/export with filter=activityId:eq:id. Tenant comes from the JWT. Requires ACTIVITIES.", responses = @ApiResponse(responseCode = "200", description = "ListPage<ActivityRegistrationListItem>", useReturnTypeSchema = true))
     public ListPage<ActivityRegistrationListItem> registrations(@PathVariable String id, @io.swagger.v3.oas.annotations.Parameter(hidden=true) @RequestParam org.springframework.util.MultiValueMap<String,String> params) {
@@ -256,7 +256,7 @@ public class ActivitiesController {
     @PreAuthorize(MEMBER)
     @ContractErrors({VALIDATION_ERROR, NOT_FOUND, IMPERSONATION_DENIED, DOG_NOT_ACCESSIBLE})
     @Operation(summary = "memberDetail", description = "Roles: MEMBER.  Tenant comes from the JWT. Requires ACTIVITIES.", responses = @ApiResponse(responseCode = "200", description = "MemberActivityDetail", useReturnTypeSchema = true))
-    public MemberActivityDetail memberDetail(@PathVariable String activityId, @RequestParam(required = false) String dogId) {
-        return view(service.detail(activityId,dogId),MemberActivityDetail.class);
+    public MemberActivityDetail memberDetail(@PathVariable String activityId, @RequestParam(required = false) String dogId, @RequestParam(required = false) String registrationId) {
+        return view(service.detail(activityId,dogId,registrationId),MemberActivityDetail.class);
     }
 }

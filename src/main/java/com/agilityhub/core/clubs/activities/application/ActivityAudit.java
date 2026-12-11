@@ -14,6 +14,8 @@ public class ActivityAudit {
     public Activity updated(Activity before,Activity after) { return after; }
     @Audited(action=AuditAction.ACTIVITY_REGISTERED_BY_CLUB,entityType="'ActivityRegistration'")
     public ActivityRegistration registered(ActivityRegistration after) { return after; }
+    @Audited(action=AuditAction.ACTIVITY_REGISTERED_BY_CLUB, entityType="'ActivityRegistration'", before="#before")
+    public ActivityRegistration assigned(ActivityRegistration before, ActivityRegistration after) { return after; }
     @Audited(action=AuditAction.ACTIVITY_REGISTRATION_CANCELLED_BY_CLUB,entityType="'ActivityRegistration'",before="#before",reason="#reason")
     public ActivityRegistration registrationCancelled(ActivityRegistration before,ActivityRegistration after,String reason) { return after; }
 }

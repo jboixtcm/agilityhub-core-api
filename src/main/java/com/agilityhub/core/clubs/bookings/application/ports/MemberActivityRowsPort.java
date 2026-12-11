@@ -15,7 +15,7 @@ public interface MemberActivityRowsPort {
      * @param endsAtLocal null for an activity without an end time (S07 «Canvis» 24-09)
      */
     record Row(String id, String activityId, String state, String title, Instant startsAt, String startsAtLocal, String endsAtLocal, String placeLabel, String dogId) { }
-    record Bookable(String id, String title, String startsAtLocal, Integer freeSeats, String rowState, String startTime, String endTime, int waiting) { }
+    record Bookable(String id, String title, String startsAtLocal, Integer freeSeats, String rowState, String startTime, String endTime, int waiting, String registrationId) { }
     /** Live registrations of the member whose activity has not ended yet. */
     List<Row> live(String memberId);
     List<Bookable> bookable(String memberId, String dogId);

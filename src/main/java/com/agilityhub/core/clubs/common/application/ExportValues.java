@@ -25,13 +25,13 @@ final class ExportValues {
         format.setMinimumFractionDigits(2); format.setMaximumFractionDigits(2); return format.format(number);
     }
     String registration(Object value, String column) {
+        if ("dogName".equals(column) && (value == null || value.toString().isBlank())) {
+            return messages.getMessage("league.unassigned", null, locale);
+        }
         if (value == null) { return ""; }
         if ("member".equals(column)) {
             if (!(value instanceof Map<?,?> member)) { return ""; }
-            String name = text(member.get("fullName"));
-            String dogs = member.get("dogNames") instanceof List<?> names
-                    ? String.join(", ", names.stream().filter(String.class::isInstance).map(String.class::cast).toList()) : "";
-            return join(name, dogs);
+            return text(member.get("fullName"));
         }
         if (Set.of("registeredAt","cancelledAt").contains(column)) {
             try {

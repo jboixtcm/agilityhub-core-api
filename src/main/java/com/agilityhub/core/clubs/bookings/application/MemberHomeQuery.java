@@ -18,8 +18,7 @@ import org.springframework.stereotype.Service;
  * filtered dogs, and one chronological list of the future rows (`endsAt > now`) of four sources — class bookings
  * (`CLASS`), waiting-list entries (`CLASS_WAITLIST`), free-training bookings (`TRAINING`, {@link MemberTrainingRowsPort})
  * and activity registrations (`ACTIVITY`, {@link MemberActivityRowsPort}). Everything is decided here (R-08-20
- * instructor visibility included); module off removes its rows (§9). Activity registrations belong to the member, not
- * to a dog, so the dog filter keeps them. `dogName` is sent only with «Tots» (T-08-12: «amb {gos} només amb Tots»): with a
+ * instructor visibility included); module off removes its rows (§9). Unassigned activity registrations appear only under the all-dogs selector. `dogName` is sent only with «Tots» (T-08-12: «amb {gos} només amb Tots»): with a
  * dog selected every row is that dog's. The class labels of the CLASS and CLASS_WAITLIST rows come from one class query.
  * E5-T25: the class and training rows carry their ring's `ringColor` (03's dot); an ACTIVITY row carries its `activityId`.
  */
@@ -63,7 +62,7 @@ public class MemberHomeQuery {
         if (!CurrentUser.bookingsOnly() && context.enabled(Module.ACTIVITIES)) {
             // S07 §2: an ACTIVITY row carries its activity; the row `id` is the registration's. An activity has no single ring colour.
             for (var a : activities.live(memberId)) {
-                if (dogId != null && a.dogId() != null && !dogId.equals(a.dogId())) { continue; }
+                if (dogId != null && !dogId.equals(a.dogId())) { continue; }
                 rows.add(new Entry(a.startsAt(), row("ACTIVITY", a.id(), a.state(), a.dogId(), names.get(a.dogId()), a.title(), a.startsAt(), a.startsAtLocal(), a.endsAtLocal(),
                         a.placeLabel(), null, a.activityId(), null, null)));
             }

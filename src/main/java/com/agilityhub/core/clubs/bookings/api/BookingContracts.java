@@ -76,7 +76,7 @@ public final class BookingContracts {
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) Integer freeSeats,
             @Schema(allowableValues = {"OPEN", "FULL_WAITLIST", "FULL", "NOT_BOOKABLE", "WAITLISTED", "REGISTERED", "DOG_UNASSIGNED"}) String rowState,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String startTime,
-            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String endTime, int waiting) { }
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String endTime, int waiting, @Schema(requiredMode = NOT_REQUIRED, nullable = true) String registrationId) { }
     public record BookableClass(String id, @Schema(description = LOCAL) String startsAtLocal,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = LOCAL) String endsAtLocal, String description,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true) String ringName,

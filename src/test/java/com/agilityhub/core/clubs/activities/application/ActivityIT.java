@@ -204,6 +204,12 @@ class ActivityIT extends ActivityFixtures {
         try (var tenant = TenantContext.open(CLUB)) {
             assertThat(queries.bookableFor("m0", "dog-m0")).singleElement().satisfies(row -> assertThat(row).containsEntry("rowState", "DOG_UNASSIGNED"));
         }
+        var selectedActivities = call("GET", "/me/activities?dogId=dog-m0", null, "m0", "MEMBER", 200);
+        assertThat(selectedActivities.path("mine")).isEmpty();
+        assertThat(selectedActivities.path("bookable").get(0).path("rowState").asText()).isEqualTo("DOG_UNASSIGNED");
+        var unassigned = call("GET", "/me/activities/" + id + "?dogId=dog-m0", null, "m0", "MEMBER", 200);
+        assertThat(unassigned.path("myRegistration").asText("")).isEmpty();
+        assertThat(unassigned.path("assignableRegistrationId")).isEqualTo(old.path("id"));
         var first = Map.of("activityId", id, "dogId", "dog-m0", "previousRegistrationId", old.path("id").asText());
         var assigned = call("POST", "/activity-registrations", first, "m0", "MEMBER", 201);
         assertThat(assigned.path("id")).isEqualTo(old.path("id"));
@@ -217,6 +223,7 @@ class ActivityIT extends ActivityFixtures {
         assertThat(call("POST", "/activity-registrations", Map.of("activityId", id, "dogId", "dog-m1"), "m0", "MEMBER", 404).path("code").asText()).isEqualTo("DOG_NOT_ACCESSIBLE");
         assertThat(call("GET", "/me/activities/" + id, null, "m0", "MEMBER", 200).path("chooseDog").asBoolean()).isTrue();
         call("POST", "/activity-registrations/" + assigned.path("id").asText() + "/cancellation", Map.of(), "m0", "MEMBER", 200);
+        call("GET", detail + "&registrationId=" + assigned.path("id").asText(), null, "m0", "MEMBER", 404);
         var promoted = call("GET", detail, null, "m0", "MEMBER", 200).path("myRegistration");
         assertThat(promoted.path("id")).isEqualTo(waiting.path("id"));
         assertThat(promoted.path("dogName").asText()).isEqualTo("Second");
@@ -225,6 +232,24 @@ class ActivityIT extends ActivityFixtures {
             assertThat(activities.require(id).counters()).isEqualTo(new Activity.Counters(1, 0));
         }
     }
+    @Test void onlyTheAdmittedDogCanClaimAnOlderPlace() throws Exception {
+        var activity = ready(3, false);
+        String id = activity.path("id").asText();
+        call("PATCH","/activities/"+id, Map.of("version",activity.path("version").asLong(),"levelIds",List.of("s07-D")), "admin","ADMIN",200);
+        call("POST","/activities/"+id+"/publication",Map.of(),"admin","ADMIN",200);
+        mongo.save(new Document("_id","other-level").append("clubId",CLUB).append("memberId","m0").append("name","Other")
+                .append("status","ACTIVE").append("levelId","s07-B"),"dogs");
+        var old = register(id,"m0",false,201);
+        var filtered = call("GET","/me/activities?dogId=other-level",null,"m0","MEMBER",200);
+        assertThat(filtered.path("bookable")).isEmpty();
+        assertThat(filtered.path("mine")).isEmpty();
+        var detail = call("GET","/me/activities/"+id+"?dogId=other-level",null,"m0","MEMBER",200);
+        assertThat(detail.path("assignableRegistrationId").asText("")).isEmpty();
+        var all = call("GET","/me/activities",null,"m0","MEMBER",200).path("mine");
+        assertThat(all).hasSize(1);
+        assertThat(all.get(0).path("id")).isEqualTo(old.path("id"));
+    }
+
     @Test void T_07_16_staffRosterAndCapacityCountEachRegisteredDog() throws Exception {
         String activity = published(2, false).path("id").asText();
         mongo.save(new Document("_id", "second-dog").append("clubId", CLUB).append("memberId", "m0")
@@ -238,6 +263,10 @@ class ActivityIT extends ActivityFixtures {
             assertThat(row.path("member").path("id").asText()).isEqualTo("m0");
             assertThat(row.path("member").path("dogNames")).hasSize(1);
         });
+        var exact = call("GET", "/activities/" + activity + "/registrations?filter=id:eq:" + second.path("id").asText() + "&size=20",
+                null, "admin", "ADMIN", 200).path("items");
+        assertThat(exact).hasSize(1);
+        assertThat(exact.get(0).path("dogName").asText()).isEqualTo("Second");
         assertThat(rows).extracting(row -> row.path("member").path("dogNames").get(0).asText())
                 .containsExactlyInAnyOrder(first.path("dogName").asText(), second.path("dogName").asText());
         try (var tenant = TenantContext.open(CLUB)) {
@@ -397,6 +426,24 @@ class ActivityIT extends ActivityFixtures {
         assertThat(file.getHeaders("Content-Security-Policy")).as(type).singleElement()
                 .satisfies(policy -> assertThat(policy.contains("sandbox")).as("%s sandboxed",type).isEqualTo(sandbox));
     }
+    @Test void T_07_21_leagueWorkbookKeepsOneRowPerPlaceWithTheRegisteredDogLevel() throws Exception {
+        var draft = ready(call("POST", "/activities", Map.of("title", Map.of("ca","Lliga"), "type","SOCIAL_LEAGUE"), "admin","ADMIN",201), 4, false);
+        String id = draft.path("id").asText();
+        call("POST","/activities/"+id+"/publication",Map.of(),"admin","ADMIN",200);
+        call("POST","/activity-registrations",Map.of("activityId",id,"dogId","dog-m0"),"m0","MEMBER",201);
+        register(id,"m1",false,201);
+        mongo.save(new Document("_id","other-eligible").append("clubId",CLUB).append("memberId","m1").append("status","ACTIVE").append("name","Second dog"),"dogs");
+        var bytes = mvc.perform(auth(get("/api/v1/activities/"+id+"/league-sheet").header("Accept-Language","ca"),"admin","ADMIN"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(bytes))) {
+            var sheet = book.getSheetAt(0);
+            assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("Nivell");
+            assertThat(sheet.getRow(4).getCell(2).getStringCellValue()).isEqualTo("D");
+            assertThat(sheet.getRow(5).getCell(0).getStringCellValue()).isEqualTo("Gos pendent d’assignar");
+            assertThat(sheet.getRow(6).getCell(0).toString()).isEmpty();
+            assertThat(sheet.getPrintSetup().getFitWidth()).isOne();
+        }
+    }
     @Test void T_07_21_universalListsFilterSortAndExportWithoutLeakingFields() throws Exception {
         String id=published(5,false).path("id").asText();register(id,"m0",false,201);
         assertThat(call("GET","/activities?filter=registrationOpen:eq:true",null,"admin","ADMIN",200).path("totalItems").asInt()).isEqualTo(1);
@@ -405,7 +452,7 @@ class ActivityIT extends ActivityFixtures {
         mongo.save(new Document("_id","activity-inactive-dog").append("clubId", CLUB).append("memberId","m0").append("status","INACTIVE").append("name","Inactive dog"),"dogs");
         var member = call("GET","/activities/"+id+"/registrations?sort=memberLastName,asc",null,"instructor","INSTRUCTOR",200).path("items").get(0).path("member");
         assertThat(member.path("fullName").asText()).isEqualTo("Example m0");
-        assertThat(member.path("dogNames")).extracting(JsonNode::asText).containsExactly("Example dog", "Second dog");
+        assertThat(member.path("dogNames")).isEmpty();
         call("GET","/activities?filter=secret:eq:x",null,"admin","ADMIN",400);
         call("GET","/activities/filter-values?field=state",null,"admin","ADMIN",200);
         mvc.perform(auth(get("/api/v1/activity-registrations/export").param("format","xlsx").param("filter","activityId:eq:"+id),"admin","ADMIN")).andExpect(status().isOk()).andExpect(header().exists("Content-Disposition"));
@@ -443,10 +490,14 @@ class ActivityIT extends ActivityFixtures {
         var request=post("/api/v1/activity-registrations").header("Host",HOST).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(mapper.writeValueAsBytes(Map.of("activityId",id)))
                 .with(jwt().jwt(issued.token()).authorities(() -> "ROLE_MEMBER"));
         var r=mapper.readTree(mvc.perform(request).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());assertThat(r.path("origin").asText()).isEqualTo("BACKOFFICE");
+        mvc.perform(post("/api/v1/activity-registrations").header("Host",HOST).header("Idempotency-Key",UUID.randomUUID().toString())
+                .contentType("application/json").content(mapper.writeValueAsBytes(Map.of("activityId",id,"dogId","dog-m0","previousRegistrationId",r.path("id").asText())))
+                .with(jwt().jwt(issued.token()).authorities(() -> "ROLE_MEMBER"))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(r.path("id").asText())).andExpect(jsonPath("$.dogId").value("dog-m0"));
         String path="/api/v1/activity-registrations/"+r.path("id").asText()+"/cancellation";
         mvc.perform(post(path).header("Host",HOST).contentType("application/json").content("{}").with(jwt().jwt(issued.token()).authorities(() -> "ROLE_MEMBER"))).andExpect(status().isBadRequest());
         mvc.perform(post(path).header("Host",HOST).contentType("application/json").content("{\"reason\":\"Member requested\"}").with(jwt().jwt(issued.token()).authorities(() -> "ROLE_MEMBER"))).andExpect(status().isOk());
-        assertThat(count("audit_entries","action","ACTIVITY_REGISTERED_BY_CLUB")).isEqualTo(1);assertThat(count("audit_entries","action","ACTIVITY_REGISTRATION_CANCELLED_BY_CLUB")).isEqualTo(1);
+        assertThat(count("audit_entries","action","ACTIVITY_REGISTERED_BY_CLUB")).isEqualTo(2);assertThat(count("audit_entries","action","ACTIVITY_REGISTRATION_CANCELLED_BY_CLUB")).isEqualTo(1);
         var audit=mongo.findOne(Query.query(Criteria.where("clubId").is(CLUB).and("action").is("ACTIVITY_REGISTRATION_CANCELLED_BY_CLUB")),Document.class,"audit_entries");
         assertThat(audit).containsEntry("actorAccountId","s07-admin").containsEntry("impersonatedMemberId","m0").containsEntry("reason","Member requested");
         // E5-T07: deterministic now that each test starts with an empty outbox backlog (AbstractIntegrationTest).

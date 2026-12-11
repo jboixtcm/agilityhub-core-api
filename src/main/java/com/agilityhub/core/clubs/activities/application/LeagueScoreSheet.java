@@ -37,9 +37,12 @@ public class LeagueScoreSheet {
         if (activity.type() != ActivityType.SOCIAL_LEAGUE) { throw new ApiException(ErrorCode.INVALID_STATE); }
         var locale = LocaleContext.current();
         var participants = registrations.forActivity(activityId).stream().filter(r -> r.state() == RegistrationState.ACTIVE)
-                .map(r -> new Participant(r.memberId(), r.dogId())).toList();
+                .map(r -> new Participant(r.memberId(), r.dogId(), r.dogName())).toList();
         var entries = context.members.leagueEntries(participants);
-        var levels = context.catalogs.snapshot().levels().stream().filter(level -> activity.levelIds() != null && activity.levelIds().contains(level.id()))
+        var catalog = context.catalogs.snapshot().levels();
+        var levelNames = new java.util.HashMap<String, String>();
+        catalog.forEach(level -> levelNames.put(level.id(), level.name().resolve(locale).value()));
+        var levels = catalog.stream().filter(level -> activity.levelIds() != null && activity.levelIds().contains(level.id()))
                 .map(level -> level.name().resolve(locale).value()).collect(Collectors.joining(", "));
         try (var book = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
             var sheet = book.createSheet(context.messages.getMessage("league.sheet", null, locale));
@@ -50,13 +53,13 @@ public class LeagueScoreSheet {
             var title = sheet.createRow(0).createCell(0);
             title.setCellValue(activity.title().resolve(locale).value());
             title.setCellStyle(heading);
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 7));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 8));
             var details = sheet.createRow(1);
             details.createCell(0).setCellValue(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale).format(activity.date()));
             details.createCell(1).setCellValue(levels);
             details.createCell(2).setCellValue("TRS");
             details.createCell(4).setCellValue("TRM");
-            var columns = List.of("dog","handler","faults","refusals","time","penalty","place","points");
+            var columns = List.of("dog","handler","level","faults","refusals","time","penalty","place","points");
             var header = sheet.createRow(3);
             for (int col = 0; col < columns.size(); col++) {
                 var cell = header.createCell(col);
@@ -72,8 +75,10 @@ public class LeagueScoreSheet {
                 row.setHeightInPoints(22);
                 for (int col = 0; col < columns.size(); col++) { row.createCell(col).setCellStyle(ruled); }
                 if (index < entries.size()) {
-                    row.getCell(0).setCellValue(entries.get(index).dog());
-                    row.getCell(1).setCellValue(entries.get(index).handler());
+                    var entry = entries.get(index);
+                    row.getCell(0).setCellValue(entry.dog() == null ? context.messages.getMessage("league.unassigned", null, locale) : entry.dog());
+                    row.getCell(1).setCellValue(entry.handler());
+                    row.getCell(2).setCellValue(levelNames.getOrDefault(entry.levelId(), ""));
                 }
             }
             sheet.createFreezePane(0, 4);
