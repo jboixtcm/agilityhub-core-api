@@ -370,6 +370,7 @@
   },
   "ActivityRegistrationListItem": {
     "registrationId": "registration-b",
+    "dogName": "Example dog",
     "member": {
       "id": "member-a",
       "fullName": "Example member",
