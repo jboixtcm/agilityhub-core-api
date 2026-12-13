@@ -588,6 +588,29 @@ class CalendarIT extends AbstractIntegrationTest {
         assertThat(again.getString("actorAccountId")).isNotBlank();assertThat(again.get("at",Date.class).toInstant()).isEqualTo(clock.instant());
         error("POST","/weeks/"+week+"/validation",Map.of(),ErrorCode.NOTHING_TO_VALIDATE);
     }
+    @Test void T_06_09_finishedInstructorCorrectionKeepsTheClassAndDoesNotAnnounceAScheduleChange() throws Exception {
+        String id = session("2026-08-25", "18:00", "plan-ring");
+        validate(id);
+        audience(id, 1, 0);
+        try (var tenant = TenantContext.open(CLUB)) {
+            var c = sessions.findById(id).orElseThrow();
+            assertThat(service.finishEnded(c.endsAt().plusSeconds(900))).isEqualTo(1);
+        }
+        var before = mongo.findById(id, Document.class, "class_sessions");
+        var saved = patch(id, Map.of("instructorIds", List.of("plan-instructor-2"), "notes", "Substitution"));
+        assertThat(saved.path("state").asText()).isEqualTo("FINISHED");
+        assertThat(saved.at("/instructorIds/0").asText()).isEqualTo("plan-instructor-2");
+        var after = mongo.findById(id, Document.class, "class_sessions");
+        for (var key : List.of("finishedAt", "startsAt", "endsAt", "capacity", "counters", "attendanceSummary", "levelIds", "ringId")) {
+            assertThat(after.get(key)).as(key).isEqualTo(before.get(key));
+        }
+        dispatcher.dispatch();
+        assertThat(notifications("N-08b")).isEmpty();
+        long version = session(id).path("version").asLong();
+        fieldError("PATCH", "/class-sessions/" + id, Map.of("version", version, "instructorIds", List.of("missing")), "instructorIds", "INVALID_VALUE");
+        error("PATCH", "/class-sessions/" + id, Map.of("version", version, "instructorIds", List.of("plan-instructor"), "capacity", 4), ErrorCode.INVALID_STATE);
+        error("PATCH", "/class-sessions/" + id, Map.of("version", version - 1, "instructorIds", List.of("plan-instructor")), ErrorCode.STALE_VERSION);
+    }
     @Test void T_06_25_T_11_24_finishingGraceIsIdempotentAndRiskReviewReusesCancellationWithN08aToMembersOnly() throws Exception {
         String id=session("2026-08-25","18:00","plan-ring");validate(id);
         try(var tenant=TenantContext.open(CLUB)) {

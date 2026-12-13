@@ -61,8 +61,13 @@ public final class InstructorContracts {
     // ---- GET/PUT /class-sessions/{id}/attendance (21, D12)
     public record AttendanceSheet(SheetClassSession classSession, Sheet sheet,
             @Schema(description = "Live bookings (ACTIVE, PAYMENT_PENDING) plus the NOTIFIED ones, by bookedAt (R-10-02)") List<AttendanceRow> rows,
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(requiredMode = NOT_REQUIRED, description = "Read-only CANCELLED_LATE bookings. Match by bookingId to avoid repeating a NOTIFIED row. Excluded from attendance totals and writes.")
+            List<LateCancellation> lateCancellations,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(requiredMode = NOT_REQUIRED, description = "Only with WAITLIST") SheetWaitlist waitlist,
             @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(requiredMode = NOT_REQUIRED, description = "PUT response only: the bookingIds whose state changed (same key → same response)") List<String> applied) { }
+    public record LateCancellation(String bookingId, String dogName, String memberFirstName,
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String handlerName,
+            @Schema(requiredMode = NOT_REQUIRED, nullable = true) String levelCode) { }
     public record SheetClassSession(String id, LocalDate date, @Schema(description = HHMM) String startTime, @Schema(description = HHMM) String endTime,
             String displayDescription, @Schema(requiredMode = NOT_REQUIRED, nullable = true) RingRef ring,
             @Schema(requiredMode = NOT_REQUIRED, nullable = true, description = "«Marc, Neus» with classes.maxInstructorsPerClass > 1") String instructorName,

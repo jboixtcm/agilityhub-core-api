@@ -24,17 +24,20 @@ public final class TemplateClassRules {
             List<String> instructors, String ringId, List<String> levels, String description,
             int maxInstructors, boolean levelsEnabled, SchedulingCatalog catalog, Kept kept) {
         if (!bandIds.contains(bandId) || !WeekTemplateRules.days(kind).contains(day)) { throw new ApiException(ErrorCode.VALIDATION_ERROR); }
+        validateInstructors(instructors, maxInstructors, catalog, kept.instructorIds());
+        if (levelsEnabled && levels.isEmpty()) { throw new ApiException(ErrorCode.LEVEL_REQUIRED); }
+        if (levels.isEmpty() && (description == null || description.isBlank())) { throw new ApiException(ErrorCode.DESCRIPTION_REQUIRED); }
+        var activeLevels = new HashMap<String, Boolean>(); catalog.levels().forEach(l -> activeLevels.put(l.id(), l.active()));
+        if (new HashSet<>(levels).size() != levels.size() || !usable(levels, activeLevels, kept.levelIds())) { throw invalid("levelIds", "INVALID_VALUE"); }
+        if (ringId != null && !usable(List.of(ringId), active(catalog.rings()), kept.ringId() == null ? List.of() : List.of(kept.ringId()))) { throw invalid("ringId", "INVALID_VALUE"); }
+    }
+    public static void validateInstructors(List<String> instructors, int maxInstructors, SchedulingCatalog catalog, List<String> keptIds) {
         // INC-40 (E11-T10), S06 §3: `instructorIds` 1..max without repeats; R-06-02: TOO_MANY_INSTRUCTORS only above the maximum.
         // An empty list gets the code the POST's Bean Validation (@NotEmpty) already answers, so a PATCH says the same.
         if (instructors.isEmpty()) { throw invalid("instructorIds", "NotEmpty"); }
         if (new HashSet<>(instructors).size() != instructors.size()) { throw invalid("instructorIds", "INVALID_VALUE"); }
         if (instructors.size() > maxInstructors) { throw new ApiException(ErrorCode.TOO_MANY_INSTRUCTORS); }
-        if (levelsEnabled && levels.isEmpty()) { throw new ApiException(ErrorCode.LEVEL_REQUIRED); }
-        if (levels.isEmpty() && (description == null || description.isBlank())) { throw new ApiException(ErrorCode.DESCRIPTION_REQUIRED); }
-        var activeLevels = new HashMap<String, Boolean>(); catalog.levels().forEach(l -> activeLevels.put(l.id(), l.active()));
-        if (new HashSet<>(levels).size() != levels.size() || !usable(levels, activeLevels, kept.levelIds())) { throw invalid("levelIds", "INVALID_VALUE"); }
-        if (!usable(instructors, active(catalog.instructors()), kept.instructorIds())) { throw invalid("instructorIds", "INVALID_VALUE"); }
-        if (ringId != null && !usable(List.of(ringId), active(catalog.rings()), kept.ringId() == null ? List.of() : List.of(kept.ringId()))) { throw invalid("ringId", "INVALID_VALUE"); }
+        if (!usable(instructors, active(catalog.instructors()), keptIds)) { throw invalid("instructorIds", "INVALID_VALUE"); }
     }
     /** INC-40 (E11-T10): every id is in the catalog and active, or already on the class (S05 R-05-03: the class keeps it). */
     private static boolean usable(List<String> ids, Map<String, Boolean> active, List<String> kept) {

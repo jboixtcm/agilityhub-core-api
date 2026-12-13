@@ -45,8 +45,11 @@ public class AttendanceSheetQuery {
     }
     /** R-10-02 union, each booking once, by `bookedAt` (the repository order). */
     List<Row> rows(String classSessionId) {
+        return rows(classSessionId, bookings.forClass(classSessionId));
+    }
+    private List<Row> rows(String classSessionId, List<Booking> classBookings) {
         var marks = new HashMap<String, Attendance>(); attendances.findByClassSession(classSessionId).forEach(a -> marks.put(a.bookingId(), a));
-        return bookings.forClass(classSessionId).stream().map(b -> new Row(b, marks.get(b.id())))
+        return classBookings.stream().map(b -> new Row(b, marks.get(b.id())))
                 .filter(r -> BookingRepository.LIVE.contains(r.booking().state()) || r.state() == AttendanceState.NOTIFIED).toList();
     }
 
@@ -63,8 +66,13 @@ public class AttendanceSheetQuery {
         var sheet = map("version", (long) summary.version(), "canMarkPresence", markable && window.canMarkPresence(caller.admin(), now),
                 "canMarkNotice", markable && window.canMarkNotice(context.flag("bookings.instructorLastMinuteNotice"), now),
                 "editableUntil", window.editableUntil(), "savedAt", summary.savedAt(), "savedByName", summary.savedByName(), "noShowNoticeTime", noticeTime);
-        var rows = rows(cls.id());
-        var pairs = census.pairs(rows.stream().map(r -> r.booking().dogId()).distinct().toList());
+        var classBookings = bookings.forClass(cls.id());
+        var rows = rows(cls.id(), classBookings);
+        var late = classBookings.stream().filter(b -> b.state() == BookingState.CANCELLED_LATE).toList();
+        var dogIds = new LinkedHashSet<String>();
+        rows.forEach(r -> dogIds.add(r.booking().dogId()));
+        late.forEach(b -> dogIds.add(b.dogId()));
+        var pairs = census.pairs(List.copyOf(dogIds));
         var levels = levelCodes();
         boolean tasks = context.enabled(Module.TASKS) && followup.available();
         var pending = tasks ? followup.pendingTasks(pairs.keySet()) : Map.<String, Integer>of();
@@ -86,6 +94,15 @@ public class AttendanceSheetQuery {
             items.add(row);
         }
         var out = map("classSession", classSession, "sheet", sheet, "rows", items);
+        // Keep cancellations separate from marks, totals and access to student files.
+        if (!late.isEmpty()) {
+            out.put("lateCancellations", late.stream().map(b -> {
+                var pair = pairs.get(b.dogId());
+                return map("bookingId", b.id(), "dogName", pair == null ? null : pair.dogName(),
+                        "memberFirstName", pair == null ? null : pair.memberFirstName(), "handlerName", pair == null ? null : pair.handlerName(),
+                        "levelCode", levelCode(levels, pair));
+            }).toList());
+        }
         if (waitlistOn) { out.put("waitlist", waitlist(cls.id(), levels)); }
         return out;
     }

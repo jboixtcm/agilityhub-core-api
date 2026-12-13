@@ -71,6 +71,23 @@ class AttendanceIT extends BookingFixtures {
     }
     String id(JsonNode booking) { return booking.path("id").asText(); }
 
+    @Test void T_10_10_lateMemberCancellationsAreReadOnlyAndNotAttendanceMarks() throws Exception {
+        var duna = id(book(as("laura"), "wed", "s08-d-duna"));
+        var nit = id(book(as("pere"), "wed", "s08-d-nit"));
+        cancel(as("pere"), nit, 200);
+        clock.setInstant(local("2026-10-07T18:00"));
+        assertThat(cancel(as("laura"), duna, 200).path("state").asText()).isEqualTo("CANCELLED_LATE");
+        var result = sheet("wed", as("inst"));
+        assertThat(result.path("rows").size()).isZero();
+        assertThat(result.path("lateCancellations").findValuesAsText("bookingId")).containsExactly(duna);
+        assertThat(result.at("/lateCancellations/0/dogName").asText()).isEqualTo("Duna");
+        assertThat(result.at("/lateCancellations/0/memberFirstName").asText()).isEqualTo("Laura");
+        assertThat(result.at("/lateCancellations/0/levelCode").asText()).isEqualTo("C");
+        assertThat(result.at("/classSession/booked").asInt()).isZero();
+        assertThat(code(save("wed", as("inst"), 422, 0, duna, "PRESENT"))).isEqualTo("ATTENDANCE_BOOKING_NOT_ACTIVE");
+        assertThat(attendance(duna)).isNull();
+    }
+
     @Test void T_10_10_theSheetIsTheLiveBookingsPlusTheNotifiedOnesByBookedAt() throws Exception {
         var duna = id(book(as("laura"), "wed", "s08-d-duna"));
         clock.setInstant(NOW.plusSeconds(60)); var toby = id(book(as("joan"), "wed", "s08-d-toby"));
@@ -111,6 +128,8 @@ class AttendanceIT extends BookingFixtures {
         assertThat(saved.path("applied").get(0).asText()).isEqualTo(toby);
         var after = sheet("wed", as("admin"));
         assertThat(after.path("rows").findValuesAsText("bookingId")).containsExactly(duna, toby);
+        assertThat(before.has("lateCancellations")).isFalse();
+        assertThat(saved.path("lateCancellations").findValuesAsText("bookingId")).containsExactly(toby);
         var notified = row(after, toby);
         assertThat(notified.path("state").asText()).isEqualTo("NOTIFIED"); assertThat(notified.path("final").asBoolean()).isFalse();
         assertThat(notified.path("notice").path("bookingState").asText()).isEqualTo("CANCELLED_LATE");

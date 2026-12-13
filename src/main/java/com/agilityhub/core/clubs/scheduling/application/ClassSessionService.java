@@ -79,7 +79,11 @@ public class ClassSessionService {
             if (patch.containsKey("placementId")) { edit.placementId = (String) patch.get("placementId"); } else if (moved) { edit.placementId = placements.kept(edit.placementId); }
             // A new placement, or a new ring for the planned one, must still be a placement of the class's ring.
             if (patch.containsKey("placementId") || moved) { placements.check(edit.placementId, edit.ringId); }
-            if (!Set.of("notes", "placementId").containsAll(patch.keySet())) {
+            if (before.state() == ClassState.FINISHED && patch.containsKey("instructorIds")) {
+                // A historical correction must not recalculate times or capacity using today's settings.
+                TemplateClassRules.validateInstructors(edit.instructors, context.config().get("classes.maxInstructorsPerClass", Integer.class),
+                        context.catalog(), before.instructorIds());
+            } else if (!Set.of("notes", "placementId").containsAll(patch.keySet())) {
                 validate(edit, cancelBookings, !Objects.equals(before.ringId(), edit.ringId) || !before.startTime().equals(edit.startTime) || !before.endTime().equals(edit.endTime),
                         new TemplateClassRules.Kept(before.instructorIds(), before.ringId(), before.levelIds()));
             }
@@ -89,7 +93,7 @@ public class ClassSessionService {
             for (String key : patch.keySet()) { Object old = field(before, key), next = field(after, key); if (!same(key, old, next)) { var change = new LinkedHashMap<String, Object>(); change.put("before", old); change.put("after", next); diff.put(key, change); } }
             events.publish(SchedulingEvent.Kind.ClassSessionUpdated, id, Map.of("classId", id, "diff", diff, "bookedCount", before.counters().booked()));
             // E11-T17 (N3 of E11-T10's review): a pure reorder changes nothing, so it is not audited either.
-            if (before.counters().booked() > 0 && !diff.isEmpty()) { audit.updated(before, after); }
+            if ((before.counters().booked() > 0 && !diff.isEmpty()) || (before.state() == ClassState.FINISHED && diff.containsKey("instructorIds"))) { audit.updated(before, after); }
             if (before.risk().exempt() != after.risk().exempt()) { riskEvent(before, after); }
             return after;
         });
@@ -184,7 +188,7 @@ public class ClassSessionService {
     /** Ids of the ACTIVE classes with `endsAt ≤ cutoff` (index `{clubId, state, endsAt}`), oldest end first; nothing written. */
     public List<String> endedBy(Instant cutoff) { return classes.findActiveEndedBy(cutoff).stream().map(ClassSession::id).toList(); }
     /**
-     * ACTIVE → FINISHED with `finishedAt` (S06; terminal: afterwards only `notes` is editable), in the caller's transaction
+     * ACTIVE → FINISHED with `finishedAt` (S06; terminal: afterwards only notes and instructors are editable), in the caller's transaction
      * when there is one. Idempotent by state: false for a class that is not ACTIVE any more or no longer ended by {@code cutoff}.
      * No business event (R-15-18).
      */

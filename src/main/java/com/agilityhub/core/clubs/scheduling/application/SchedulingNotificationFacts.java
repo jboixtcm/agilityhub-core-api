@@ -6,6 +6,7 @@ import com.agilityhub.core.clubs.messaging.application.ports.NotificationSubject
 import com.agilityhub.core.clubs.messaging.application.ports.NotificationTrigger;
 import com.agilityhub.core.clubs.messaging.application.ports.NotificationValues;
 import com.agilityhub.core.clubs.scheduling.application.ports.ClassBookingsPort;
+import com.agilityhub.core.clubs.scheduling.domain.ClassState;
 import com.agilityhub.core.clubs.scheduling.domain.SchedulingCatalog;
 import com.agilityhub.core.clubs.scheduling.persistence.ClassSession;
 import com.agilityhub.core.shared.application.IcuMessageSource;
@@ -91,6 +92,8 @@ public class SchedulingNotificationFacts implements NotificationFactsPort {
 
     @SuppressWarnings("unchecked")
     private Optional<NotificationFacts> updated(NotificationTrigger trigger, ClassSession c, NotificationFacts.Builder builder) {
+        // Historical corrections are audited but do not announce a schedule change.
+        if (c.state() == ClassState.FINISHED) { return Optional.empty(); }
         var diff = trigger.map("diff");
         if (trigger.number("bookedCount", 0) == 0 || Collections.disjoint(diff.keySet(), CHANGED)) { return Optional.empty(); }
         var live = bookings.activeBookings(c.id());

@@ -36,7 +36,8 @@ public final class ClassSessionRules {
                 || from == WeekState.GENERATED && to == WeekState.VALIDATED)) { throw new ApiException(ErrorCode.INVALID_STATE); }
     }
     public static void editable(ClassState state, Set<String> fields) {
-        if ((state == ClassState.FINISHED || state == ClassState.CANCELLED) && !Set.of("notes").containsAll(fields)) {
+        if ((state == ClassState.FINISHED && !Set.of("notes", "instructorIds").containsAll(fields))
+                || (state == ClassState.CANCELLED && !Set.of("notes").containsAll(fields))) {
             throw new ApiException(ErrorCode.INVALID_STATE);
         }
     }

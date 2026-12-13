@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 — Attendance and class corrections
+
+- The attendance sheet includes late cancellations separately from editable marks.
+- Administrators can correct instructors after a class ends. The correction preserves the historical schedule and attendance, records the change and suppresses schedule change notices.
+
 ## 2026-11-29 — Class booking register and activity registrants
 
 - Staff can filter bookings by dog name, local weekday and start time, and class level. Rows include the class’s localized level names. Activity registration rows include the member’s active dogs.
