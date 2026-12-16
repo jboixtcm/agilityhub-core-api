@@ -23,6 +23,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class BillingCycleIT extends BillingItSupport {
     static final List<String> ORDER = List.of("mas", "puig", "serra-laura", "torres", "vidal", "vila", "vives", "xirau");
 
+    @Test void monthlySimulationAndRunExcludeLeaveOnOrBeforeTheBillingDay() throws Exception {
+        for (var entry : Map.of("mas", "2026-08-31", "puig", "2026-09-01", "torres", "2026-09-02").entrySet()) {
+            mongo.updateFirst(Query.query(Criteria.where("_id").is(entry.getKey())), new Update().set("leaveDate", entry.getValue()), "members");
+        }
+        var simulation = simulate("2026-09");
+        var expected = ORDER.stream().filter(id -> !Set.of("mas", "puig").contains(id)).toList();
+        assertThat(simulation.path("invoicesPreview").findValuesAsText("memberId")).containsExactlyElementsOf(expected);
+        run("2026-09", simulation.path("id").asText());
+        assertThat(invoices()).extracting(invoice -> invoice.getString("memberId")).containsExactlyElementsOf(expected);
+        assertThat(member("puig", "nextInvoiceDate")).isEqualTo("2026-09-01");
+        assertThat(member("torres", "nextInvoiceDate")).isEqualTo("2026-10-01");
+    }
+
     @Test void T_12_09_theSimulationListsTheSixIncidentsTheCashMembersThePreviewAndTheKpisAndKeepsOnePerMonth() throws Exception {
         var simulation = simulate("2026-09");
         assertThat(simulation.path("incidents").findValuesAsText("code")).containsExactly("NO_BANK_ACCOUNT", "NO_PLAN", "CURRENCY_MISMATCH", "NO_PRICE",

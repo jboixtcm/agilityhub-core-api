@@ -54,7 +54,19 @@ public final class InvoicingRules {
      * `SEPA_DD` mandate the file can carry, with its signature (R-12-12; E156).
      */
     public record Member(String id, String status, LocalDate nextInvoiceDate, PaymentMethodType method, boolean bankAccount, boolean cardInvalid,
-            String planId, boolean mandate) {
+            String planId, boolean mandate, LocalDate leaveDate) {
+        public Member(String id, String status, LocalDate nextInvoiceDate, PaymentMethodType method, boolean bankAccount, boolean cardInvalid,
+                String planId, boolean mandate) {
+            this(id, status, nextInvoiceDate, method, bankAccount, cardInvalid, planId, mandate, null);
+        }
+        /** The last day of access is already outside billing. Advance runs use the due day of the billed month;
+         * a late run must not bill somebody who has left by its actual issue date either. */
+        public boolean leftByBillingDate(YearMonth period, LocalDate issueDate, Settings settings) {
+            if (leaveDate == null) { return false; }
+            var scheduled = nextInvoiceDate != null && period.equals(YearMonth.from(nextInvoiceDate))
+                    ? nextInvoiceDate : invoiceDay(period, settings.nextInvoiceDayOfMonth());
+            return !leaveDate.isAfter(scheduled) || !leaveDate.isAfter(issueDate);
+        }
         /** A member whose mandate (if any) is usable. */
         public Member(String id, String status, LocalDate nextInvoiceDate, PaymentMethodType method, boolean bankAccount, boolean cardInvalid, String planId) {
             this(id, status, nextInvoiceDate, method, bankAccount, cardInvalid, planId, true);
@@ -100,6 +112,7 @@ public final class InvoicingRules {
 
     /** One member's month (R-12-01…05), the method incidents included: T-12-01, T-12-03, T-12-28. */
     public static Outcome linesFor(Member member, YearMonth period, LocalDate issueDate, Settings settings, Sources sources, Describer describer) {
+        if (member.leftByBillingDate(period, issueDate, settings)) { return new Excluded(Exclusion.AFTER_LEAVE); }
         var own = own(member, period, issueDate, settings, sources, describer, false);
         if (!(own instanceof Billed billed)) { return own; }
         var incident = methodIncident(member, billed.lines(), settings);
@@ -128,7 +141,12 @@ public final class InvoicingRules {
     public static Month month(List<Member> members, List<Group> groups, YearMonth period, LocalDate issueDate, Settings settings, Sources sources,
             Describer describer) {
         var byId = new LinkedHashMap<String, Member>();
-        members.forEach(member -> byId.put(member.id(), member));
+        // Resolve departures before family grouping: neither suppress another payer nor advance a departing dependent.
+        var excluded = new LinkedHashMap<String, Exclusion>();
+        for (var member : members) {
+            if (member.leftByBillingDate(period, issueDate, settings)) { excluded.put(member.id(), Exclusion.AFTER_LEAVE); }
+            else { byId.put(member.id(), member); }
+        }
         var covered = new LinkedHashMap<String, List<Member>>();
         var payerOf = new HashMap<String, String>();
         if (settings.familyGroups()) {
@@ -152,8 +170,7 @@ public final class InvoicingRules {
             }
         }
         var invoices = new ArrayList<Draft>(); var without = new ArrayList<Advance>(); var skipped = new ArrayList<Incident>();
-        var excluded = new LinkedHashMap<String, Exclusion>();
-        for (var member : members) {
+        for (var member : byId.values()) {
             if (payerOf.containsKey(member.id())) { excluded.put(member.id(), Exclusion.BILLED_VIA_HOLDER); continue; }
             var family = covered.getOrDefault(member.id(), List.of());
             // R-12-25: a family member's unbilled charges are due on the holder's invoice, whatever the holder's date.
@@ -264,7 +281,8 @@ public final class InvoicingRules {
             var concept = plan.maintenance() ? InvoiceLineOrigin.MAINTENANCE_FEE : InvoiceLineOrigin.MONTHLY_FEE;
             Price price = null; boolean priced = false;
             for (var month : months) {
-                if (lastBilled != null && month.isAfter(lastBilled)) { break; }
+                if (lastBilled != null && month.isAfter(lastBilled)
+                        || grouped && member.leftByBillingDate(month, issueDate, settings)) { break; }
                 var fee = settings.inactivity() ? sources.inactivityFee(member.id(), month).orElse(null) : null;
                 if (!priced) { price = sources.price(plan.id(), concept, issueDate).orElse(null); priced = true; }
                 if (fee == null && price == null) { return new Skipped(BillingIncidentCode.NO_PRICE); }

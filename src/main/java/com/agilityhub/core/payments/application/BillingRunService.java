@@ -331,6 +331,11 @@ public class BillingRunService {
      * the simulation's — a charge or a flagged receipt created after it (or voided, cancelled, returned by a rollback since).
      */
     boolean stale(BillingSimulation simulation, InvoicingService.MonthPlan plan) {
+        // A simulation made before midnight can include a payer whose last day of access is today.
+        if (simulation.invoicesPreview().stream().map(preview -> plan.member(preview.memberId())).filter(Objects::nonNull)
+                .anyMatch(member -> InvoicingService.member(member).leftByBillingDate(plan.period(), plan.context().issueDate(), plan.context().settings()))) {
+            return true;
+        }
         var involved = new HashSet<String>();
         simulation.incidents().forEach(incident -> involved.add(incident.memberId()));
         simulation.invoicesPreview().forEach(preview -> involved.add(preview.memberId()));

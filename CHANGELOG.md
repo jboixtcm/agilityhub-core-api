@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Monthly billing
+
+- Skip members leaving on or before the billing date in previews and runs, including family and advance billing. Keep access through the leave day.
+
 ## 2026-12-13 — Attendance and class corrections
 
 - The attendance sheet includes late cancellations separately from editable marks.

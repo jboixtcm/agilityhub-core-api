@@ -135,6 +135,37 @@ class InvoicingRulesTest {
         assertThat(due.advances()).containsExactly(new Advance("laura", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 1)));
     }
 
+    @Test void monthlyLeaveCutoffIsInclusiveEvenWhenGeneratingInAdvance() {
+        var day = LocalDate.of(2027, 1, 1);
+        var january = YearMonth.from(day);
+        for (int delta : List.of(-1, 0, 1)) {
+            var member = new Member("leaver", "ACTIVE", day, PaymentMethodType.SEPA_DD, true, false, "abonat", true, day.plusDays(delta));
+            var month = InvoicingRules.month(List.of(member), List.of(), january, day.minusDays(7), CANIC, sources, TEXT);
+            assertThat(month.invoices()).hasSize(delta > 0 ? 1 : 0);
+            assertThat(month.advances()).hasSize(delta > 0 ? 1 : 0);
+            assertThat(InvoicingRules.linesFor(member, january, day, CANIC, sources, TEXT) instanceof Billed).isEqualTo(delta > 0);
+            assertThat(InvoicingRules.linesFor(member, january, day.plusDays(1), CANIC, sources, TEXT)).isEqualTo(new Excluded(Exclusion.AFTER_LEAVE));
+        }
+    }
+
+    @Test void leavingHolderOrDependentDoesNotSwallowOrAdvanceTheOtherMembersInvoice() {
+        var day = SEPTEMBER.atDay(8);
+        var gone = new Member("gone", "ACTIVE", day, PaymentMethodType.SEPA_DD, true, false, "abonat", true, day);
+        var stays = sepa("stays", "abonat", day);
+        for (var holder : List.of("gone", "stays")) {
+            var group = new Group(holder, List.of("gone", "stays"));
+            var month = InvoicingRules.month(List.of(gone, stays), List.of(group), SEPTEMBER, RUN_DAY, CANIC, sources, TEXT);
+            assertThat(month.excluded()).containsEntry("gone", Exclusion.AFTER_LEAVE);
+            assertThat(month.invoices()).extracting(Draft::payerId).containsExactly("stays");
+            assertThat(month.advances()).extracting(Advance::memberId).containsExactly("stays");
+        }
+    }
+
+    @Test void cashPrepaymentStopsBeforeTheFirstDayOfLeave() {
+        var cash = new Member("leaver", "ACTIVE", SEPTEMBER.atDay(1), PaymentMethodType.MANUAL, false, false, "abonat", true, LocalDate.of(2026, 11, 1));
+        assertThat(billed(lines(cash, SEPTEMBER)).lines()).extracting(Line::month).containsExactly(SEPTEMBER, SEPTEMBER.plusMonths(1));
+    }
+
     @Test void T_12_01_pendingLeftNotDueWithoutAMethodOrAfterTheLeaveAreOutOfTheMonth() {
         assertThat(lines(new Member("nuria", "PENDING", LocalDate.of(2026, 9, 1), PaymentMethodType.SEPA_DD, true, false, "abonat"), SEPTEMBER))
                 .isEqualTo(new Excluded(Exclusion.NOT_ACTIVE));

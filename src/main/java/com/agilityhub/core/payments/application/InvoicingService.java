@@ -111,7 +111,7 @@ public class InvoicingService {
                 sources(context, pending, scheduled), describer(context));
         var chargesById = new LinkedHashMap<String, PendingCharge>();
         pending.values().forEach(list -> list.forEach(charge -> chargesById.put(charge.id(), charge)));
-        return new MonthPlan(context, period, month, byId, chargesById, waiting(context), scheduled.stream().map(InvoiceConcept::id).sorted().toList());
+        return new MonthPlan(context, period, month, byId, chargesById, waiting(context, period), scheduled.stream().map(InvoiceConcept::id).sorted().toList());
     }
 
     /**
@@ -119,11 +119,13 @@ public class InvoicingService {
      * against its member as it is now ({@link InvoicingRules#waitingReceiptIncident}): the simulation previews and counts the
      * remitted ones and lists the others as incidents; the run remits the former and skips the latter.
      */
-    private List<WaitingReceipt> waiting(Context context) {
+    private List<WaitingReceipt> waiting(Context context, YearMonth period) {
         var waiting = new ArrayList<WaitingReceipt>();
         for (var receipt : invoices.forNextRun()) {
             var member = census.member(receipt.memberId()).orElse(null);
-            var incident = InvoicingRules.waitingReceiptIncident(member == null ? null : member(member), context.settings());
+            var payer = member == null ? null : member(member);
+            var incident = payer != null && payer.leftByBillingDate(period, context.issueDate(), context.settings())
+                    ? BillingIncidentCode.MEMBER_NOT_ACTIVE : InvoicingRules.waitingReceiptIncident(payer, context.settings());
             waiting.add(new WaitingReceipt(receipt, member == null ? receipt.memberSnapshot().fullName() : member.fullName(), incident));
         }
         return waiting;
@@ -144,7 +146,7 @@ public class InvoicingService {
             try { type = PaymentMethodType.valueOf(method.type()); } catch (IllegalArgumentException unknown) { type = null; }
         }
         return new InvoicingRules.Member(member.id(), member.status(), member.nextInvoiceDate(), type, method != null && method.bankAccount(),
-                method != null && method.cardInvalid(), member.planId(), method != null && usableMandate(method));
+                method != null && method.cardInvalid(), member.planId(), method != null && usableMandate(method), member.leaveDate());
     }
     /**
      * E11-T15 round 2 (N4, ruling E156; R-12-12): a reference the pain.008 can carry (`Max35Text`, the SEPA set) and a signature —
