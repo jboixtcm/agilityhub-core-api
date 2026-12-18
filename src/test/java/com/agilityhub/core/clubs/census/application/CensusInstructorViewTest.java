@@ -41,11 +41,13 @@ import static org.mockito.Mockito.*;
 class CensusInstructorViewTest {
     final ClubConfigService configs = mock(ClubConfigService.class);
     final ClubConfig config = mock(ClubConfig.class);
+    final ClubClock clock = mock(ClubClock.class);
     TenantContext.Scope tenant;
 
     @BeforeEach void setUp() {
         TenantContext.clear();
         tenant = TenantContext.open("club-a");
+        when(clock.today("club-a")).thenReturn(LocalDate.of(2026, 11, 13));
         when(config.modules()).thenReturn(Set.of(Module.values()));
         when(config.get("levels.enabled", Boolean.class)).thenReturn(true);
         when(configs.get("club-a")).thenReturn(config);
@@ -68,15 +70,16 @@ class CensusInstructorViewTest {
 
     @Test void AUTHZ_02_theInstructorsMemberListHasNoPostalAddressColumnFilterSortOrField() {
         var definition = members("INSTRUCTOR");
-        assertThat(definition.columns()).doesNotContain("city", "postalCode");
-        assertThat(definition.fields()).doesNotContain("address", "city", "postalCode").contains("contactEmails", "phones", "status");
+        assertThat(definition.columns()).doesNotContain("city", "postalCode", "birthday", "birthDate", "age");
+        assertThat(definition.fields()).doesNotContain("address", "city", "postalCode", "birthday", "birthDate", "age")
+                .contains("contactEmails", "phones", "status");
         assertThat(definition.filters()).doesNotContainKeys("city", "postalCode");
         assertThat(definition.sorts()).doesNotContainKey("city");
     }
     @Test void AUTHZ_02_theAdminsMemberListKeepsTheCityAndPostalCode() {
         var definition = members("ADMIN");
-        assertThat(definition.columns()).contains("city", "postalCode");
-        assertThat(definition.fields()).contains("city", "postalCode");
+        assertThat(definition.columns()).contains("city", "postalCode", "birthday", "birthDate", "age");
+        assertThat(definition.fields()).contains("city", "postalCode", "birthday", "birthDate", "age");
         assertThat(definition.filters()).containsKeys("city", "postalCode");
         assertThat(definition.sorts()).containsKey("city");
     }
@@ -86,7 +89,7 @@ class CensusInstructorViewTest {
         var club = mock(ClubConfig.ClubView.class);
         when(club.defaultLocale()).thenReturn("ca");
         when(config.club()).thenReturn(club);
-        return new CensusListProjection(mock(MongoTemplate.class), configs, mock(ClubClock.class), mock(AttachmentService.class));
+        return new CensusListProjection(mock(MongoTemplate.class), configs, clock, mock(AttachmentService.class));
     }
     ListDefinition definition(String... fields) {
         return new ListDefinition("members", Map.of(), Map.of(), List.of(), List.of(), List.of(), List.of("lastName,asc"), Set.of(fields));
@@ -115,8 +118,6 @@ class CensusInstructorViewTest {
         when(members.require("member-a")).thenReturn(member);
         when(dogs.matching(any())).thenReturn(List.of());
         when(config.modules()).thenReturn(Set.of());
-        var clock = mock(ClubClock.class);
-        when(clock.today("club-a")).thenReturn(LocalDate.of(2026, 11, 13));
         var access = new CensusAccess(members, dogs, mock(CensusRepository.class), mock(CensusReferences.class), configs);
         return new CensusQuery(access, mock(DocumentService.class), mock(AttachmentService.class), clock);
     }
