@@ -45,6 +45,9 @@ final class ExportValues {
         return text(value);
     }
     String census(Object value, String column) {
+        if (column.equals("birthday") && value instanceof String monthDay) {
+            return MonthDay.parse("--" + monthDay).format(DateTimeFormatter.ofPattern("dd/MM"));
+        }
         if (value instanceof List<?> list && column.equals("dogs")) {
             return String.join("; ", list.stream().map(dog -> {
                 if (!(dog instanceof Map<?, ?> item)) return text(dog);

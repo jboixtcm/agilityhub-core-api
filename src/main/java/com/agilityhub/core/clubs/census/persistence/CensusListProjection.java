@@ -157,7 +157,8 @@ public class CensusListProjection extends TenantRepository<CensusListProjection.
                 .append("in", expr("$setUnion", "$$value", "$$this"))));
         fields.put("freeTraining", expr("$in", true, "$dogs.freeTrainingAllowed"));
         fields.put("idDocument", masked("$idDocument.number", true));
-        if(admin) {
+        if (admin) {
+            birthFields(fields, true);
             fields.put("signupPending","$signupPending");fields.put("warnings","$warnings");fields.put("signup",new Document("submittedAt","$signup.submittedAt"));
             fields.put("pendingDogs",map("$pendingDogs","dog",new Document("id","$$dog._id").append("name","$$dog.name").append("level",level("$$dog.level"))));
         }
@@ -168,6 +169,18 @@ public class CensusListProjection extends TenantRepository<CensusListProjection.
             fields.remove("city"); fields.remove("postalCode");
         }
         return fields;
+    }
+    private void birthFields(Map<String, Object> fields, boolean includeBirthday) {
+        var today = clock.today(TenantContext.require());
+        Object birth = new Document("$convert", new Document("input", "$birthDate").append("to", "date").append("onError", null).append("onNull", null));
+        Object monthDay = new Document("$dateToString", new Document("date", birth).append("format", "%m-%d").append("timezone", "UTC"));
+        Object valid = expr("$and", expr("$ne", birth, null), expr("$lte", "$birthDate", today.toString()));
+        Object years = expr("$subtract", today.getYear(), new Document("$year", birth));
+        Object upcoming = expr("$gt", monthDay, today.toString().substring(5));
+        fields.put("age", condition(valid, expr("$subtract", years, condition(upcoming, 1, 0)), null));
+        if (includeBirthday) {
+            fields.put("birthday", condition(valid, monthDay, null));
+        }
     }
     private Map<String, Object> dogFields() {
         var fields = fields("name", "breed", "sex", "birthDate", "chip", "handlerName", "handlerIsMember", "pendingDocuments", "levelAssignedAt", "registeredAt", "displayStatus");
@@ -184,11 +197,7 @@ public class CensusListProjection extends TenantRepository<CensusListProjection.
                 .append("override", fallback("$freeTrainingOverride", null)));
         fields.put("licenses", map("$licenses", "license", new Document("organisation", "$$license.organisation").append("number", "$$license.number")
                 .append("grade", "$$license.grade").append("category", "$$license.category").append("division", "$$license.division")));
-        String today = clock.today(TenantContext.require()).toString();
-        Object birth = new Document("$convert", new Document("input", "$birthDate").append("to", "date").append("onError", null).append("onNull", null));
-        Object yearDifference = expr("$subtract", Integer.parseInt(today.substring(0, 4)), new Document("$year", birth));
-        Object birthdayLater = expr("$gt", expr("$substrCP", fallback("$birthDate", "0000-00-00"), 5, 5), today.substring(5));
-        fields.put("age", expr("$subtract", yearDifference, new Document("$cond", List.of(birthdayLater, 1, 0))));
+        birthFields(fields, false);
         // PackSummary, only for a dog with a pack (E5-T22: an empty `pack: {}` broke the schema). No stage sets `$pack` yet: the
         // pack balances are not stored before S12, as in the dog's detail.
         fields.put("pack", new Document("$cond", List.of(expr("$ne", fallback("$pack.id", ""), ""), new Document("id", "$pack.id")

@@ -119,7 +119,7 @@ class ExportEngineIT extends AbstractIntegrationTest {
         clock.setInstant(Instant.parse("2026-08-10T07:12:00Z"));
         for (String locale : List.of("ca", "es", "en")) {
             requesterLocale = locale;
-            var response = admin(get("/api/v1/members/export").header("Accept-Language", locale).param("format", "xlsx").param("columns", "fullName,paymentMethod,nextInvoiceDate"))
+            var response = admin(get("/api/v1/members/export").header("Accept-Language", locale).param("format", "xlsx").param("columns", "fullName,paymentMethod,nextInvoiceDate,birthday,birthDate,age"))
                     .andExpect(status().isOk()).andExpect(header().string("Content-Disposition", "attachment; filename=\"export-a_members_20260810-0912.xlsx\""))
                     .andReturn().getResponse();
             try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
@@ -128,13 +128,18 @@ class ExportEngineIT extends AbstractIntegrationTest {
                 assertThat(sheet.getRow(0).getCell(1).getStringCellValue()).isEqualTo(Map.of("ca", "Pagament", "es", "Pago", "en", "Payment").get(locale));
                 assertThat(sheet.getRow(1).getCell(1).getStringCellValue()).contains("2231").doesNotContain("ES0000");
                 assertThat(sheet.getRow(1).getCell(2).getStringCellValue()).isEqualTo("01/10/2026");
+                assertThat(sheet.getRow(0).getCell(3).getStringCellValue()).isEqualTo(Map.of("ca", "Aniversari", "es", "Cumpleaños", "en", "Birthday").get(locale));
+                assertThat(sheet.getRow(0).getCell(5).getStringCellValue()).isEqualTo(Map.of("ca", "Edat", "es", "Edad", "en", "Age").get(locale));
+                assertThat(sheet.getRow(1).getCell(3).getStringCellValue()).isEqualTo("06/05");
+                assertThat(sheet.getRow(1).getCell(4).getStringCellValue()).isEqualTo("06/05/2000");
+                assertThat(sheet.getRow(1).getCell(5).getStringCellValue()).isEqualTo("26");
             }
         }
         requesterLocale = "ca";
-        var pdf = admin(get("/api/v1/members/export").header("Accept-Language", "ca").param("format", "pdf").param("columns", "fullName,paymentMethod"))
+        var pdf = admin(get("/api/v1/members/export").header("Accept-Language", "ca").param("format", "pdf").param("columns", "fullName,paymentMethod,birthday,birthDate,age"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         try (var document = org.apache.pdfbox.Loader.loadPDF(pdf)) {
-            assertThat(new org.apache.pdfbox.text.PDFTextStripper().getText(document)).contains("Pàgina 1 de", "Abonat", "Pagament").doesNotContain("ES0000");
+            assertThat(new org.apache.pdfbox.text.PDFTextStripper().getText(document)).contains("Pàgina 1 de", "Abonat", "Pagament", "Aniversari", "Edat", "06/05/2000").doesNotContain("ES0000");
         }
         var list = json(admin(get("/api/v1/exports").param("kind", "LIST")), 200);
         assertThat(list).hasSize(4); assertThat(list.get(0).path("status").asText()).isEqualTo("READY");

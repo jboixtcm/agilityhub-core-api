@@ -84,6 +84,32 @@ class UniversalListsIT extends AbstractIntegrationTest {
     ResultActions admin(MockHttpServletRequestBuilder request) throws Exception { return call(request, CLUB, "admin-a", "ADMIN"); }
     JsonNode json(ResultActions result, int code) throws Exception { return mapper.readTree(result.andExpect(status().is(code)).andReturn().getResponse().getContentAsString()); }
     MockHttpServletRequestBuilder body(MockHttpServletRequestBuilder request, Object input) throws Exception { return request.contentType("application/json").content(mapper.writeValueAsBytes(input)); }
+    @Test void T_03_08_adminBirthColumnsAreIndependentAndFollowTheClubDay() throws Exception {
+        clock.setInstant(Instant.parse("2026-05-05T21:59:59Z"));
+        var before = json(admin(get("/api/v1/members").param("filter", "id:eq:member-0").param("fields", "age")), 200).at("/items/0");
+        assertThat(before.path("age").asInt()).isEqualTo(25);
+        assertThat(before.has("birthDate") || before.has("birthday")).isFalse();
+        clock.setInstant(Instant.parse("2026-05-05T22:00:00Z"));
+        var onDay = json(admin(get("/api/v1/members").param("filter", "id:eq:member-0").param("fields", "birthday,birthDate,age")), 200).at("/items/0");
+        assertThat(onDay.path("birthday").asText()).isEqualTo("05-06");
+        assertThat(onDay.path("birthDate").asText()).isEqualTo("2000-05-06");
+        assertThat(onDay.path("age").asInt()).isEqualTo(26);
+        mongo.updateFirst(Query.query(Criteria.where("_id").is("member-0")), new Update().set("birthDate", Date.from(Instant.parse("2000-02-29T00:00:00Z"))), "members");
+        var birthday = json(admin(get("/api/v1/members").param("filter", "id:eq:member-0").param("fields", "birthday")), 200).at("/items/0");
+        assertThat(birthday.path("birthday").asText()).isEqualTo("02-29");
+        assertThat(birthday.has("birthDate") || birthday.has("age")).isFalse();
+        mongo.updateFirst(Query.query(Criteria.where("_id").is("member-0")), new Update().unset("birthDate"), "members");
+        var missing = json(admin(get("/api/v1/members").param("filter", "id:eq:member-0").param("fields", "birthday,age")), 200).at("/items/0");
+        assertThat(missing.hasNonNull("birthday") || missing.hasNonNull("age")).isFalse();
+
+        var saved = new HashMap<>(view("Birthdays", false));
+        saved.put("columns", List.of("fullName", "birthday", "age", "birthDate"));
+        String id = json(admin(body(post("/api/v1/saved-views"), saved)), 201).path("id").asText();
+        assertThat(json(admin(get("/api/v1/saved-views/" + id)), 200).path("columns")).isEqualTo(mapper.valueToTree(saved.get("columns")));
+        for (String field : List.of("birthday", "birthDate", "age")) {
+            call(get("/api/v1/members").param("fields", field), CLUB, "instructor-a", "INSTRUCTOR").andExpect(status().isBadRequest());
+        }
+    }
     @Test void T_03_08_memberPagingSearchSelectionAndTenantJoins() throws Exception {
         var page = json(admin(get("/api/v1/members").param("filter", "status:eq:ACTIVE").param("size", "20").param("sort", "lastName,asc")), 200);
         assertThat(page.path("items")).hasSize(20); assertThat(page.path("totalItems").asInt()).isEqualTo(30);

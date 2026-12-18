@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — Member lists
+
+- Let administrators select and export birthday, full birth date and age independently. Calculate completed years on the club's local date.
+
 ## 2026-12-16 — Monthly billing
 
 - Skip members leaving on or before the billing date in previews and runs, including family and advance billing. Keep access through the leave day.

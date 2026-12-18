@@ -23,7 +23,7 @@ public class CensusLists implements ListProvider {
         var filters = new LinkedHashMap<String, ListDefinition.Field>();
         var sorts = new LinkedHashMap<String, String>();
         var columns = new ArrayList<>(List.of((members
-                ? "fullName,dogs,plan,displayStatus,memberNumber,contact,paymentMethod,nextInvoiceDate,familyGroup,familyGroupHolder,joinedAt,leaveDate,bookingBlocked,imageRights,roles,city,postalCode,pendingDocuments,freeTraining,birthDate,gender,idDocument"
+                ? "fullName,dogs,plan,displayStatus,memberNumber,contact,paymentMethod,nextInvoiceDate,familyGroup,familyGroupHolder,joinedAt,leaveDate,bookingBlocked,imageRights,roles,city,postalCode,pendingDocuments,freeTraining,birthday,birthDate,age,gender,idDocument"
                 : "name,breed,level,owner,handler,freeTraining,licenses,displayStatus,sex,age,birthDate,chip,pendingDocuments,levelAssignedAt,pack,registeredAt").split(",")));
         var searchable = new ArrayList<>(members ? List.of("fullName", "idDocument.number", "contactEmails.email", "phones.number", "dogs.name") : List.of("name", "owner.fullName", "handlerName", "chip"));
         add(filters, "id", "_id", TEXT);
@@ -66,7 +66,7 @@ public class CensusLists implements ListProvider {
             columns.removeAll(List.of("plan", "paymentMethod", "nextInvoiceDate", "pack"));
             filters.keySet().removeAll(List.of("planId", "priceId", "paymentMethodType", "nextInvoiceDate")); sorts.remove("nextInvoiceDate");
         }
-        if (members && !ListAccess.admin()) { columns.removeAll(List.of("imageRights", "idDocument", "birthDate", "gender", "roles")); filters.keySet().removeAll(List.of("imageRightsGranted", "birthDate", "gender", "roles")); }
+        if (members && !ListAccess.admin()) { columns.removeAll(List.of("imageRights", "idDocument", "birthday", "birthDate", "age", "gender", "roles")); filters.keySet().removeAll(List.of("imageRightsGranted", "birthDate", "gender", "roles")); }
         // AUTHZ-02 (S03 R-03-31): the INSTRUCTOR never reads the postal address, nor its city and postal code.
         if (members && !ListAccess.admin()) { columns.removeAll(List.of("city", "postalCode")); filters.keySet().removeAll(List.of("city", "postalCode")); sorts.remove("city"); }
         // AUTHZ-01: `q` must not reach a field the reader cannot see; a match on the ID number would be a yes/no oracle on it.

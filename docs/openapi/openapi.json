@@ -15590,8 +15590,18 @@
       "MemberListItem" : {
         "description" : "ADMIN list projection; idDocument and account data are masked. INSTRUCTOR uses MemberInstructorView.",
         "properties" : {
+          "age" : {
+            "description" : "Completed years on the club's current date",
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
           "birthDate" : {
             "format" : "date",
+            "type" : "string"
+          },
+          "birthday" : {
+            "description" : "Month and day of birth (MM-DD), without the year",
             "type" : "string"
           },
           "bookingBlocked" : {
@@ -66833,7 +66843,13 @@
           "module" : "FREE_TRAINING"
         }, {
           "defaultVisible" : false,
+          "key" : "birthday"
+        }, {
+          "defaultVisible" : false,
           "key" : "birthDate"
+        }, {
+          "defaultVisible" : false,
+          "key" : "age"
         }, {
           "defaultVisible" : false,
           "key" : "gender"
@@ -66852,7 +66868,7 @@
           "key" : "hasPendingRequest"
         } ],
         "x-exportable" : true,
-        "x-fields" : [ "id", "memberNumber", "fullName", "dogs", "plan", "displayStatus", "contact", "paymentMethod", "nextInvoiceDate", "familyGroup", "familyGroupHolder", "joinedAt", "leaveDate", "bookingBlocked", "imageRights", "roles", "city", "postalCode", "pendingDocuments", "freeTraining", "birthDate", "gender", "idDocument", "version", "signupPending", "pendingDogs", "warnings", "signup", "firstName", "lastName1", "lastName2", "contactEmails", "phones", "status", "leaveSource", "inactivityUntil", "hasPendingRequest" ],
+        "x-fields" : [ "id", "memberNumber", "fullName", "dogs", "plan", "displayStatus", "contact", "paymentMethod", "nextInvoiceDate", "familyGroup", "familyGroupHolder", "joinedAt", "leaveDate", "bookingBlocked", "imageRights", "roles", "city", "postalCode", "pendingDocuments", "freeTraining", "birthday", "birthDate", "age", "gender", "idDocument", "version", "signupPending", "pendingDogs", "warnings", "signup", "firstName", "lastName1", "lastName2", "contactEmails", "phones", "status", "leaveSource", "inactivityUntil", "hasPendingRequest" ],
         "x-filter-operators" : {
           "dogName" : [ "contains" ],
           "fullName" : [ "contains" ]
@@ -67157,7 +67173,13 @@
           "module" : "FREE_TRAINING"
         }, {
           "defaultVisible" : false,
+          "key" : "birthday"
+        }, {
+          "defaultVisible" : false,
           "key" : "birthDate"
+        }, {
+          "defaultVisible" : false,
+          "key" : "age"
         }, {
           "defaultVisible" : false,
           "key" : "gender"
@@ -67176,7 +67198,7 @@
           "key" : "hasPendingRequest"
         } ],
         "x-exportable" : false,
-        "x-fields" : [ "id", "memberNumber", "fullName", "dogs", "plan", "displayStatus", "contact", "paymentMethod", "nextInvoiceDate", "familyGroup", "familyGroupHolder", "joinedAt", "leaveDate", "bookingBlocked", "imageRights", "roles", "city", "postalCode", "pendingDocuments", "freeTraining", "birthDate", "gender", "idDocument", "version", "signupPending", "pendingDogs", "warnings", "signup", "firstName", "lastName1", "lastName2", "contactEmails", "phones", "status", "leaveSource", "inactivityUntil", "hasPendingRequest" ],
+        "x-fields" : [ "id", "memberNumber", "fullName", "dogs", "plan", "displayStatus", "contact", "paymentMethod", "nextInvoiceDate", "familyGroup", "familyGroupHolder", "joinedAt", "leaveDate", "bookingBlocked", "imageRights", "roles", "city", "postalCode", "pendingDocuments", "freeTraining", "birthday", "birthDate", "age", "gender", "idDocument", "version", "signupPending", "pendingDogs", "warnings", "signup", "firstName", "lastName1", "lastName2", "contactEmails", "phones", "status", "leaveSource", "inactivityUntil", "hasPendingRequest" ],
         "x-filter-operators" : {
           "dogName" : [ "contains" ],
           "fullName" : [ "contains" ]
@@ -67479,7 +67501,13 @@
           "module" : "FREE_TRAINING"
         }, {
           "defaultVisible" : false,
+          "key" : "birthday"
+        }, {
+          "defaultVisible" : false,
           "key" : "birthDate"
+        }, {
+          "defaultVisible" : false,
+          "key" : "age"
         }, {
           "defaultVisible" : false,
           "key" : "gender"
@@ -67498,7 +67526,7 @@
           "key" : "hasPendingRequest"
         } ],
         "x-exportable" : false,
-        "x-fields" : [ "id", "memberNumber", "fullName", "dogs", "plan", "displayStatus", "contact", "paymentMethod", "nextInvoiceDate", "familyGroup", "familyGroupHolder", "joinedAt", "leaveDate", "bookingBlocked", "imageRights", "roles", "city", "postalCode", "pendingDocuments", "freeTraining", "birthDate", "gender", "idDocument", "version", "signupPending", "pendingDogs", "warnings", "signup", "firstName", "lastName1", "lastName2", "contactEmails", "phones", "status", "leaveSource", "inactivityUntil", "hasPendingRequest" ],
+        "x-fields" : [ "id", "memberNumber", "fullName", "dogs", "plan", "displayStatus", "contact", "paymentMethod", "nextInvoiceDate", "familyGroup", "familyGroupHolder", "joinedAt", "leaveDate", "bookingBlocked", "imageRights", "roles", "city", "postalCode", "pendingDocuments", "freeTraining", "birthday", "birthDate", "age", "gender", "idDocument", "version", "signupPending", "pendingDogs", "warnings", "signup", "firstName", "lastName1", "lastName2", "contactEmails", "phones", "status", "leaveSource", "inactivityUntil", "hasPendingRequest" ],
         "x-filter-operators" : {
           "dogName" : [ "contains" ],
           "fullName" : [ "contains" ]
