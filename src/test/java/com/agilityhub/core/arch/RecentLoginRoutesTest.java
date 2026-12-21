@@ -44,6 +44,7 @@ class RecentLoginRoutesTest {
             "GET /api/v1/training-bookings/export",
             "PATCH /api/v1/members/{id}/payment-method",
             "POST /api/v1/audit-entries/export",
+            "POST /api/v1/billing/quantum",
             "POST /api/v1/dogs/export",
             "POST /api/v1/me/data-export",
             "POST /api/v1/members/export",

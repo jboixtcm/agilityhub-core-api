@@ -1,4 +1,7 @@
 [
+  {"method": "GET", "path": "/api/v1/billing/quantum", "roles": ["ADMIN"], "scope": "CLUB", "impersonation": false, "idempotency": false, "body": null, "params": {}, "matrix": "S12: Quantum accounting requires an enabled administrator of this club"},
+  {"method": "GET", "path": "/api/v1/billing/quantum/extension", "roles": ["ADMIN"], "scope": "CLUB", "impersonation": false, "idempotency": false, "body": null, "params": {}, "matrix": "S12: Quantum accounting requires an enabled administrator of this club"},
+  {"method": "POST", "path": "/api/v1/billing/quantum", "roles": ["ADMIN"], "scope": "CLUB", "impersonation": false, "idempotency": false, "body": {"cmd": "resume", "month": "2027-01"}, "params": {}, "matrix": "S12: Quantum accounting requires an enabled administrator of this club"},
   {"method": "GET", "path": "/api/v1/competition-imports", "roles": ["ADMIN"], "scope": "CLUB", "impersonation": false, "idempotency": false, "body": null, "params": {}, "matrix": "STATS: own dog read; staff dog read; ADMIN import"},
   {"method": "GET", "path": "/api/v1/dogs/{id}/competition-statistics", "roles": ["INSTRUCTOR", "ADMIN"], "scope": "CLUB", "impersonation": false, "idempotency": false, "body": null, "params": {}, "matrix": "STATS: own dog read; staff dog read; ADMIN import"},
   {"method": "GET", "path": "/api/v1/me/dogs/{id}/competition-statistics", "roles": ["MEMBER"], "scope": "CLUB", "impersonation": true, "idempotency": false, "body": null, "params": {}, "matrix": "STATS: own dog read; staff dog read; ADMIN import"},

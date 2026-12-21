@@ -188,7 +188,8 @@ public class BillingController {
             + "attempt and its return date failedAt), UTF-8 with BOM, `;`, decimals per the admin's locale. 200 file "
             + "or 202 ExportAccepted for a large one; DATA_EXPORTED audit. format defaults to billing.accountingExportFormat." + SERVED,
             responses = {
-                    @ApiResponse(responseCode = "200", description = "Export file", headers = @Header(name = "Content-Disposition", schema = @Schema(type = "string")),
+                    @ApiResponse(responseCode = "200", description = "Export file", headers = {@Header(name = "Content-Disposition", schema = @Schema(type = "string")),
+                            @Header(name = "X-Accounting-Export-Id", schema = @Schema(type = "string", format = "uuid"))},
                             content = {@Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary")),
                                     @Content(mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", schema = @Schema(type = "string", format = "binary"))}),
                     @ApiResponse(responseCode = "202", description = "Queued export", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExportAccepted.class)))})
@@ -202,7 +203,8 @@ public class BillingController {
             return org.springframework.http.ResponseEntity.accepted().contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                     .body(json(new ExportAccepted(result.jobId(), "/api/v1/exports/" + result.jobId())));
         }
-        return org.springframework.http.ResponseEntity.ok().contentType(org.springframework.http.MediaType.parseMediaType(result.contentType()))
+        return org.springframework.http.ResponseEntity.ok().header("X-Accounting-Export-Id", result.jobId())
+                .contentType(org.springframework.http.MediaType.parseMediaType(result.contentType()))
                 .header("Content-Disposition", org.springframework.http.ContentDisposition.attachment().filename(result.fileName()).build().toString())
                 .body(result.content());
     }

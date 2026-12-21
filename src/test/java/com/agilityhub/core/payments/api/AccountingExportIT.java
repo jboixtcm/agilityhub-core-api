@@ -24,6 +24,9 @@ class AccountingExportIT extends BillingItSupport {
         var remittance = run("2026-09", simulate("2026-09").path("id").asText()).path("remittance");
         var response = call(admin(get("/api/v1/billing/exports").param("period", "2026-09").header("Accept-Language", "ca")));
         assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(200);
+        var exportId = response.getHeader("X-Accounting-Export-Id");
+        assertThat(mongo.findById(exportId, Document.class, "export_jobs")).containsEntry("kind", "ACCOUNTING")
+                .containsEntry("status", "READY").containsEntry("ownerAccountId", "bill-admin");
         byte[] bytes = response.getContentAsByteArray(); assertThat(Arrays.copyOf(bytes, 3)).containsExactly((byte) 0xef, (byte) 0xbb, (byte) 0xbf);
         String csv = new String(bytes, StandardCharsets.UTF_8); var lines = csv.lines().toList();
         int expected = invoices().stream().mapToInt(i -> i.getList("lines", Document.class).size()).sum();

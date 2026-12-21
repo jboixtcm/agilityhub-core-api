@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Accounting exports
+
+- Add private, tenant-scoped Quantum jobs for provisioned administrators. Return the originating job ID on inline accounting exports.
+
 ## 2026-12-18 — Member lists
 
 - Let administrators select and export birthday, full birth date and age independently. Calculate completed years on the club's local date.

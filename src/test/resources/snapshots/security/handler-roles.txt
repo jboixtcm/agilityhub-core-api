@@ -58,6 +58,8 @@ GET /api/v1/billing/concepts | hasRole('ADMIN') and principal.claims['imp'] != t
 GET /api/v1/billing/exports | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.exportAccounting
 GET /api/v1/billing/outstanding-balances | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.outstandingBalances
 GET /api/v1/billing/periods/{period} | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.billingPeriod
+GET /api/v1/billing/quantum | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.QuantumController.status
+GET /api/v1/billing/quantum/extension | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.QuantumController.extension
 GET /api/v1/billing/runs/{id} | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.billingRun
 GET /api/v1/billing/stripe-events | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.StripeEventsController.stripeEvents
 GET /api/v1/bookings | hasAnyRole('ADMIN','INSTRUCTOR') | clubs.bookings.api.BookingsController.bookings
@@ -295,6 +297,7 @@ POST /api/v1/attachments/upload-url | hasAnyRole('ADMIN','INSTRUCTOR','MEMBER') 
 POST /api/v1/auth/handoff | isAuthenticated() | identity.api.AuthController.handoff
 POST /api/v1/auth/magic-link | none | identity.api.AuthController.magicLink
 POST /api/v1/billing/concepts | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.InvoiceConceptController.create
+POST /api/v1/billing/quantum | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.QuantumController.submit
 POST /api/v1/billing/runs | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.createBillingRun
 POST /api/v1/billing/runs/{id}/card-charges | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.chargeRunCards
 POST /api/v1/billing/runs/{id}/rollback | hasRole('ADMIN') and principal.claims['imp'] != true | payments.api.BillingController.rollbackBillingRun
