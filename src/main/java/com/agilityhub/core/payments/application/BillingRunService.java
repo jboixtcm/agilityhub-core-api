@@ -348,7 +348,8 @@ public class BillingRunService {
         return changes.stream().anyMatch(change -> change.isAfter(simulation.at()))
                 || !plan.conceptIds().equals(Objects.requireNonNullElse(simulation.conceptIds(), List.of()))
                 || !BillingSimulationService.chargeIds(plan).equals(Objects.requireNonNullElse(simulation.chargeIds(), List.of()))
-                || !BillingSimulationService.waitingInvoiceIds(plan).equals(Objects.requireNonNullElse(simulation.waitingInvoiceIds(), List.of()));
+                || !BillingSimulationService.waitingInvoiceIds(plan).equals(Objects.requireNonNullElse(simulation.waitingInvoiceIds(), List.of()))
+                || simulator.previewChanged(simulation, plan);
     }
     /** R-12-07: the members the run leaves out — the month's incidents, then the waiting receipts it cannot remit (E8-T07). */
     private static List<BillingRun.Skipped> skipped(InvoicingService.MonthPlan plan) {

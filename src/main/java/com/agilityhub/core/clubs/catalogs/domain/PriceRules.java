@@ -3,6 +3,7 @@ package com.agilityhub.core.clubs.catalogs.domain;
 import com.agilityhub.core.shared.domain.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 
 /** Inclusive business-date intervals; callers supply the club-local date and invoice usage. */
 public final class PriceRules {
@@ -35,13 +36,16 @@ public final class PriceRules {
         if (!amount.currency().equals(currency)) { throw new ApiException(ErrorCode.CURRENCY_MISMATCH); }
     }
     public static void newStart(LocalDate from, LocalDate today, LocalDate lastBilled) {
-        if (from.isBefore(today.withDayOfMonth(1)) || lastBilled != null && !from.isAfter(lastBilled)) {
-            throw new ApiException(ErrorCode.PRICE_LOCKED);
+        var earliest = today.withDayOfMonth(1);
+        if (lastBilled != null && !lastBilled.isBefore(earliest)) { earliest = lastBilled.plusDays(1); }
+        if (from.isBefore(earliest)) {
+            throw new ApiException(ErrorCode.PRICE_LOCKED, Map.of("field", "validFrom", "minDate", earliest.toString()));
         }
     }
     public static void close(LocalDate to, LocalDate today, LocalDate lastBilled) {
-        if (to != null && (to.isBefore(today) || lastBilled != null && to.isBefore(lastBilled))) {
-            throw new ApiException(ErrorCode.PRICE_LOCKED);
+        var earliest = lastBilled != null && lastBilled.isAfter(today) ? lastBilled : today;
+        if (to != null && to.isBefore(earliest)) {
+            throw new ApiException(ErrorCode.PRICE_LOCKED, Map.of("field", "validTo", "minDate", earliest.toString()));
         }
     }
 }

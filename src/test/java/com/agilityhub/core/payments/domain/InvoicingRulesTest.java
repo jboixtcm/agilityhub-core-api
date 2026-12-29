@@ -51,7 +51,14 @@ class InvoicingRulesTest {
     Outcome lines(Member member, YearMonth period) { return InvoicingRules.linesFor(member, period, RUN_DAY, CANIC, sources, TEXT); }
     static Billed billed(Outcome outcome) { assertThat(outcome).isInstanceOf(Billed.class); return (Billed) outcome; }
 
-    @Test void T_12_01_aMonthlyMemberGetsOneLineAtThePriceCurrentOnTheIssueDateAndTheDateAdvances() {
+    @Test void T_12_01_priceDayStaysWithinTheBilledMonth() {
+        assertThat(InvoicingRules.priceDate(SEPTEMBER, RUN_DAY)).isEqualTo(SEPTEMBER.atDay(1));
+        assertThat(InvoicingRules.priceDate(SEPTEMBER, SEPTEMBER.atDay(17))).isEqualTo(SEPTEMBER.atDay(17));
+        assertThat(InvoicingRules.priceDate(SEPTEMBER, LocalDate.of(2026, 10, 12))).isEqualTo(SEPTEMBER.atEndOfMonth());
+        assertThat(InvoicingRules.priceDate(YearMonth.of(2024, 2), RUN_DAY)).isEqualTo(LocalDate.of(2024, 2, 29));
+    }
+
+    @Test void T_12_01_aMonthlyMemberGetsOneLineAtThePriceOfTheBilledMonthAndTheDateAdvances() {
         var laura = billed(lines(sepa("laura", "abonat2", LocalDate.of(2026, 9, 1)), SEPTEMBER));
         assertThat(laura.lines()).singleElement().satisfies(line -> {
             assertThat(line.origin()).isEqualTo(InvoiceLineOrigin.MONTHLY_FEE);

@@ -75,13 +75,13 @@ public class PriceService {
     public Created create(Map<String, Object> request) {
         billing();
         return transactions.run(() -> {
-            planRepository.lock(); var next = build(null, request); PriceRules.newStart(next.validFrom(), today(), null);
+            planRepository.lock(); var next = build(null, request);
             var existing = prices.forPlan(next.planId());
             var open = existing.stream().filter(price -> price.concept() == next.concept() && price.validTo() == null
                     && price.validFrom().isBefore(next.validFrom())).findFirst().orElse(null);
+            PriceRules.newStart(next.validFrom(), today(), open == null ? null : billed(open));
             Price closed = null;
             if (open != null) {
-                PriceRules.newStart(next.validFrom(), today(), billed(open));
                 closed = build(open, Map.of("validTo", next.validFrom().minusDays(1)));
             }
             var revised = new ArrayList<>(existing);

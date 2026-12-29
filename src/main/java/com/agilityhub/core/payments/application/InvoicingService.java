@@ -164,6 +164,9 @@ public class InvoicingService {
     }
 
     private InvoicingRules.Sources sources(Context context, Map<String, List<PendingCharge>> pending, List<InvoiceConcept> scheduled) {
+        // This cache belongs to one tenant and one computation only. A run always resolves prices again.
+        record FeeKey(String planId, InvoiceLineOrigin concept, LocalDate day) { }
+        var fees = new HashMap<FeeKey, Optional<InvoicingRules.Price>>();
         var taxes = new HashMap<String, BigDecimal>();
         return new InvoicingRules.Sources() {
             @Override public Optional<InvoicingRules.Plan> plan(String planId) {
@@ -171,7 +174,8 @@ public class InvoicingService {
                         "MAINTENANCE".equals(plan.billingMode()), BillingTexts.text(plan.name(), context.locale())));
             }
             @Override public Optional<InvoicingRules.Price> price(String planId, InvoiceLineOrigin concept, LocalDate day) {
-                return catalog.currentPrice(planId, concept.name(), day).map(price -> new InvoicingRules.Price(price.id(), price.amount(), price.taxPercent()));
+                return fees.computeIfAbsent(new FeeKey(planId, concept, day), key -> catalog.currentPrice(key.planId(), key.concept().name(), key.day())
+                        .map(price -> new InvoicingRules.Price(price.id(), price.amount(), price.taxPercent())));
             }
             @Override public Optional<Money> inactivityFee(String memberId, YearMonth month) { return inactivity.feeFor(memberId, month); }
             @Override public Optional<YearMonth> lastInvoicedMonth(String memberId) { return leave.lastInvoicedMonth(memberId); }

@@ -429,3 +429,9 @@ Instructors i administradors van al **`demo-seed`** (necessiten abonats ficticis
 ## Canvis del 5 de novembre de 2026 — document 20261105-3
 
 Els trams de preu sense rebuts associats es poden editar i eliminar encara que ja hagin començat o caducat. Es mantenen la validació de dates, els encavalcaments i el control de versió. Els trams facturats només admeten canviar la data de fi amb les restriccions de R-05-17; no es modifiquen els rebuts emesos. L’editor mostra totes les accions i explica la protecció dels preus facturats. L’eliminació de modalitats i trams demana confirmació. Si una modalitat té abonats o moviments, s’ofereix desactivar-la per conservar-ne l’historial.
+
+## Canvis del 29 de desembre de 2026 — programació de preus
+
+A **Modalitats i tarifes → Edita → Tarifes → Nou preu**, indica l’import i la data d’inici. Si el preu és indefinit, deixa la data de fi en blanc. Prem **Afegeix el preu**. El tram obert anterior es tanca automàticament el dia abans. La fitxa de l’abonat actiu mostra la quota mensual vigent i el pròxim canvi programat.
+
+Si la data és massa antiga, `PRICE_LOCKED` indica el camp i la primera data que permet el límit temporal a `details.field` i `details.minDate`. L’administrador pot incorporar la data proposada i revisar-la abans de desar. Es manté el control de solapaments i es protegeixen els trams amb períodes facturats desconeguts.

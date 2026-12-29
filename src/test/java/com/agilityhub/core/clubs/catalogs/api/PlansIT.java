@@ -155,7 +155,12 @@ class PlansIT extends AbstractIntegrationTest {
             error(admin(body(patch("/api/v1/prices/" + id), patch)), 409, "PRICE_LOCKED");
         }
         error(admin(body(post("/api/v1/prices"), priceInput(plan, 6500, "2026-08-01", null))), 409, "PRICE_LOCKED");
-        error(admin(body(post("/api/v1/prices"), priceInput(plan, 6500, "2026-09-30", null))), 409, "PRICE_LOCKED");
+        var tooEarly = admin(body(post("/api/v1/prices"), priceInput(plan, 6500, "2026-09-30", null)));
+        error(tooEarly, 409, "PRICE_LOCKED");
+        tooEarly.andExpect(jsonPath("$.details.field").value("validFrom")).andExpect(jsonPath("$.details.minDate").value("2026-10-01"));
+        var shortEnd = admin(body(patch("/api/v1/prices/" + id), Map.of("validTo", "2026-09-26", "version", 0)));
+        error(shortEnd, 409, "PRICE_LOCKED");
+        shortEnd.andExpect(jsonPath("$.details.field").value("validTo")).andExpect(jsonPath("$.details.minDate").value("2026-09-30"));
         var closed = json(admin(body(patch("/api/v1/prices/" + id), Map.of("validTo", "2026-10-31", "version", 0))), 200);
         assertThat(closed.path("validTo").asText()).isEqualTo("2026-10-31");
         var reopen = new LinkedHashMap<String, Object>(); reopen.put("validTo", null); reopen.put("version", 1);

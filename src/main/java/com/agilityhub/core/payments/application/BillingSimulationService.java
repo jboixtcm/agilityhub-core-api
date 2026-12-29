@@ -69,6 +69,11 @@ public class BillingSimulationService {
         finally { locks.release(holder); }
     }
 
+    /** A scheduled price may become effective without changing a catalog timestamp. Rebuild without storing or publishing. */
+    boolean previewChanged(BillingSimulation previous, InvoicingService.MonthPlan plan) {
+        return !previous.invoicesPreview().equals(build(plan).invoicesPreview());
+    }
+
     BillingSimulation build(InvoicingService.MonthPlan plan) {
         var context = plan.context(); String currency = context.currency();
         var incidents = new ArrayList<>(plan.month().skipped().stream()

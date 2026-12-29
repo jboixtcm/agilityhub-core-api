@@ -17,7 +17,7 @@ import java.util.*;
  * `PendingCharge`s make a member due for them whatever its date — a single-class member usually has none — and a member due
  * only for them gets their lines and keeps its date (the run gives no date to a plan without a periodic fee). E11-T15: a
  * `MONTHLY` member without a date is skipped with `NO_NEXT_INVOICE_DATE` (D6 lists it), never silently left out.</li>
- * <li>R-12-02/03: `MONTHLY` → one `MONTHLY_FEE` a month at the price current on the issue date, replaced by `INACTIVITY_FEE`
+ * <li>R-12-02/03: `MONTHLY` → one `MONTHLY_FEE` a month at the price for that month, replaced by `INACTIVITY_FEE`
  * when the member owes one for the month, or `MAINTENANCE_FEE` when the plan's billing mode is `MAINTENANCE`; the months are
  * `month(nextInvoiceDate)` to `M`, so a month skipped earlier is billed with `M` (E11-T15); without a current price the member
  * is skipped (`NO_PRICE`), never invented. `PACK` → no periodic line. Every unbilled `PendingCharge` → one `SINGLE_CLASS` line
@@ -243,6 +243,12 @@ public final class InvoicingRules {
         var end = periodStart(month, size).plusMonths(size - 1L);
         return end.getYear() > month.getYear() ? YearMonth.of(month.getYear(), 12) : end;
     }
+    /** R-12-02: keep the issue day inside the month each line covers, including advance and catch-up runs. */
+    static LocalDate priceDate(YearMonth month, LocalDate issueDate) {
+        if (issueDate.isBefore(month.atDay(1))) { return month.atDay(1); }
+        return issueDate.isAfter(month.atEndOfMonth()) ? month.atEndOfMonth() : issueDate;
+    }
+
     /** R-12-06: `billing.nextInvoiceDayOfMonth` of {@code month}, clamped to the month's length. */
     public static LocalDate invoiceDay(YearMonth month, int dayOfMonth) {
         return month.atDay(Math.max(1, Math.min(dayOfMonth, month.lengthOfMonth())));
@@ -279,12 +285,11 @@ public final class InvoicingRules {
             var months = grouped ? cashMonths(period, member.nextInvoiceDate(), cashMonths) : unbilledMonths(period, member.nextInvoiceDate());
             if (grouped) { next = invoiceDay(periodEnd(period, cashMonths).plusMonths(1), settings.nextInvoiceDayOfMonth()); }
             var concept = plan.maintenance() ? InvoiceLineOrigin.MAINTENANCE_FEE : InvoiceLineOrigin.MONTHLY_FEE;
-            Price price = null; boolean priced = false;
             for (var month : months) {
                 if (lastBilled != null && month.isAfter(lastBilled)
                         || grouped && member.leftByBillingDate(month, issueDate, settings)) { break; }
                 var fee = settings.inactivity() ? sources.inactivityFee(member.id(), month).orElse(null) : null;
-                if (!priced) { price = sources.price(plan.id(), concept, issueDate).orElse(null); priced = true; }
+                var price = sources.price(plan.id(), concept, priceDate(month, issueDate)).orElse(null);
                 if (fee == null && price == null) { return new Skipped(BillingIncidentCode.NO_PRICE); }
                 Money amount = fee != null ? fee : price.amount();
                 if (!amount.currency().equals(settings.currency())) { return new Skipped(BillingIncidentCode.CURRENCY_MISMATCH); }

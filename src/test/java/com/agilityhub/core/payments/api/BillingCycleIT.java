@@ -23,6 +23,49 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class BillingCycleIT extends BillingItSupport {
     static final List<String> ORDER = List.of("mas", "puig", "serra-laura", "torres", "vidal", "vila", "vives", "xirau");
 
+    @Test void T_12_09_januaryPreparedInDecemberUsesScheduledFeesAndPreservesDecember() throws Exception {
+        clock.setInstant(Instant.parse("2026-11-25T10:00:00Z"));
+        mongo.updateMulti(Query.query(Criteria.where("clubId").is(CLUB)), new Update().set("nextInvoiceDate", "2026-12-01"), "members");
+        run("2026-12", simulate("2026-12").path("id").asText());
+        var december = invoices();
+        clock.setInstant(Instant.parse("2026-12-29T10:00:00Z"));
+        for (var entry : Map.of("abonat", 5500, "abonat2", 7000).entrySet()) {
+            var body = Map.of("planId", "bill-plan-" + entry.getKey(), "concept", "MONTHLY_FEE", "taxPercent", 0,
+                    "validFrom", "2027-01-01", "amount", Map.of("amountMinor", entry.getValue(), "currency", "EUR"));
+            var created = ok(admin(keyed(post("/api/v1/prices"), body)), 201);
+            assertThat(created.at("/price/status").asText()).isEqualTo("SCHEDULED");
+            assertThat(created.path("closedPriceId").asText()).isEqualTo("bill-price-" + entry.getKey() + "-monthly_fee");
+        }
+        var simulation = simulate("2027-01");
+        assertThat(preview(simulation, "puig").at("/total/amountMinor").asLong()).isEqualTo(5500);
+        assertThat(preview(simulation, "serra-laura").at("/total/amountMinor").asLong()).isEqualTo(7000);
+        assertThat(preview(simulation, "vila").at("/total/amountMinor").asLong()).isEqualTo(6 * 5500);
+        run("2027-01", simulation.path("id").asText());
+        assertThat(invoices()).containsAll(december);
+        for (var expected : Map.of("puig", 5500, "serra-laura", 7000, "vila", 6 * 5500).entrySet()) {
+            assertThat(invoices()).filteredOn(row -> "2027-01".equals(row.getString("period")) && expected.getKey().equals(row.getString("memberId")))
+                    .singleElement().satisfies(row -> {
+                        assertThat(row.getString("issueDate")).isEqualTo("2026-12-29");
+                        assertThat(row.get("total", Document.class).get("amountMinor", Number.class).intValue()).isEqualTo(expected.getValue());
+                    });
+        }
+    }
+
+    @Test void T_12_09_catchUpUsesEachMonthsPriceAndMidMonthSwitchRequiresANewPreview() throws Exception {
+        ok(admin(keyed(post("/api/v1/prices"), Map.of("planId", "bill-plan-abonat", "concept", "MONTHLY_FEE", "taxPercent", 0,
+                "validFrom", "2026-10-10", "amount", Map.of("amountMinor", 6500, "currency", "EUR")))), 201);
+        var simulation = simulate("2026-10");
+        assertThat(preview(simulation, "puig").at("/total/amountMinor").asLong()).isEqualTo(12000);
+        assertThat(preview(simulation, "vila").at("/total/amountMinor").asLong()).isEqualTo(25000);
+        clock.setInstant(Instant.parse("2026-10-12T10:00:00Z"));
+        error(admin(keyed(post("/api/v1/billing/runs"), Map.of("period", "2026-10", "simulationId", simulation.path("id").asText()))),
+                409, "SIMULATION_STALE");
+        assertThat(invoices()).isEmpty();
+        var refreshed = preview(simulate("2026-10"), "puig");
+        assertThat(refreshed.at("/lines/0/total/amountMinor").asLong()).isEqualTo(6000);
+        assertThat(refreshed.at("/lines/1/total/amountMinor").asLong()).isEqualTo(6500);
+    }
+
     @Test void monthlySimulationAndRunExcludeLeaveOnOrBeforeTheBillingDay() throws Exception {
         for (var entry : Map.of("mas", "2026-08-31", "puig", "2026-09-01", "torres", "2026-09-02").entrySet()) {
             mongo.updateFirst(Query.query(Criteria.where("_id").is(entry.getKey())), new Update().set("leaveDate", entry.getValue()), "members");

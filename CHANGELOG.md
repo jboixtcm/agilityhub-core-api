@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 — Scheduled prices
+
+- Resolve each monthly fee within its billing month, reject changed invoice previews and return the date constraints for billed price changes.
+
 ## 2026-12-20 — Accounting exports
 
 - Add private, tenant-scoped Quantum jobs for provisioned administrators. Return the originating job ID on inline accounting exports.
