@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 — Public classes and signup
+
+- Add an opt-in public timetable with anonymous availability, a public contact phone and an optional signup consent reminder.
+
 ## 2026-12-29 — Scheduled prices
 
 - Resolve each monthly fee within its billing month, reject changed invoice previews and return the date constraints for billed price changes.

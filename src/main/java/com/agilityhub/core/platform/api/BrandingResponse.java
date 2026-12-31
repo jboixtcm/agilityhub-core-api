@@ -20,7 +20,9 @@ public record BrandingResponse(ClubSummary club, Theme theme, List<String> local
         return new BrandingResponse(new ClubSummary(club.slug(), club.name(), club.city(), blankToNull(club.legalName()), blankToNull(club.taxId()),
                 office == null ? null : new LegalAddress(office.street(), office.postalCode(), office.city())), club.theme(), club.locales(), club.defaultLocale(),
                 club.timeZone(), club.currency(), new Country(profile.code(), profile.idDocumentTypes(), profile.defaultPhonePrefix()),
-                config.modules().stream().map(Enum::name).sorted().toList(), new Signup(Boolean.TRUE.equals(config.get("signup.enabled", Boolean.class))),
+                config.modules().stream().map(Enum::name).sorted().toList(), new Signup(Boolean.TRUE.equals(config.get("signup.enabled", Boolean.class)),
+                        blankToNull((String) config.parameters().get("signup.publicPhone")),
+                        Boolean.TRUE.equals(config.parameters().get("signup.imageConsentReminder")) ? true : null),
                 club.status(), new Legal(club.privacyPolicyUrl()),
                 pushPublicKey != null && config.modules().contains(com.agilityhub.core.platform.application.Module.PUSH) ? pushPublicKey : null);
     }
@@ -31,7 +33,7 @@ public record BrandingResponse(ClubSummary club, Theme theme, List<String> local
      */
     public static BrandingResponse product(com.agilityhub.core.platform.application.ProductBranding.Values values, Country country, String privacyPolicyUrl) {
         return new BrandingResponse(new ClubSummary(null, values.name(), null, null, null, null), values.theme(), values.locales(), values.defaultLocale(),
-                values.timeZone(), values.currency(), country, List.of(), new Signup(false), "ACTIVE", new Legal(privacyPolicyUrl), null);
+                values.timeZone(), values.currency(), country, List.of(), new Signup(false, null, null), "ACTIVE", new Legal(privacyPolicyUrl), null);
     }
     /**
      * R-02-02 (amended 24-09): `legalName` and `taxId` are the club's public business identifiers, which LSSI art. 10 asks
@@ -53,6 +55,9 @@ public record BrandingResponse(ClubSummary club, Theme theme, List<String> local
                     types = {"string", "null"}) String city) { }
     private static String blankToNull(String value) { return value == null || value.isBlank() ? null : value; }
     public record Country(String code, List<String> idDocumentTypes, String phonePrefix) { }
-    public record Signup(boolean enabled) { }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record Signup(boolean enabled,
+            @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.NOT_REQUIRED) String publicPhone,
+            @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.NOT_REQUIRED) Boolean imageConsentReminder) { }
     public record Legal(String privacyPolicyUrl) { }
 }

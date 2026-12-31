@@ -53,6 +53,32 @@ parameters:
     restartRequired: false
     documentType: "int"
     documentDefault: "8"
+  - key: "signup.publicPhone"
+    type: "string"
+    default: ""
+    block: "signup"
+    labelKey: "admin-settings:param.signup.publicPhone.label"
+    helpKey: "admin-settings:param.signup.publicPhone.help"
+    constraints: {"pattern": "(^$|^[+][1-9][0-9]{7,14}$)"}
+    modules: []
+    scope: "club"
+    editableBy: "CLUB"
+    restartRequired: false
+    documentType: "string"
+    documentDefault: "`\"\"`"
+  - key: "signup.imageConsentReminder"
+    type: "bool"
+    default: false
+    block: "signup"
+    labelKey: "admin-settings:param.signup.imageConsentReminder.label"
+    helpKey: "admin-settings:param.signup.imageConsentReminder.help"
+    constraints: {}
+    modules: []
+    scope: "club"
+    editableBy: "CLUB"
+    restartRequired: false
+    documentType: "bool"
+    documentDefault: "false"
   - key: "signup.enabled"
     type: "bool"
     default: true
@@ -248,6 +274,19 @@ parameters:
     restartRequired: false
     documentType: "enum `DOG`/`MEMBER`"
     documentDefault: "DOG"
+  - key: "bookings.publicScheduleOrigin"
+    type: "string"
+    default: ""
+    block: "classes"
+    labelKey: "admin-settings:param.bookings.publicScheduleOrigin.label"
+    helpKey: "admin-settings:param.bookings.publicScheduleOrigin.help"
+    constraints: {"pattern": "(^$|^https://[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$)"}
+    modules: []
+    scope: "club"
+    editableBy: "CLUB"
+    restartRequired: false
+    documentType: "string"
+    documentDefault: "`\"\"`"
   - key: "bookings.weekOpensAt"
     type: "json"
     default: {"dayOfWeek": "SUNDAY", "time": "20:00"}

@@ -51,3 +51,7 @@ Llegenda: **R** llegir · **W** crear/modificar · **X** accions especials · «
 4. **Plataforma**: `AGILITYHUB_ADMIN` no entra a dades personals de cap club llevat que tingui també `ADMIN` en aquell club (membresia) — la consola treballa amb configuració i agregats.
 5. **Tests**: per a cada endpoint, la matriu es prova explícitament (rol permès i **cada** rol denegat), més el cas de tenant creuat (`404`).
 6. **Inici de sessió recent** (S01 R-01-18, AUTH-01, 13-11-2026): per al personal (`ADMIN`, `INSTRUCTOR`, `AGILITYHUB_ADMIN`; el suport, amb l'inici del seu administrador de plataforma), les exportacions i els seus fitxers, els fitxers de remesa, el compte bancari d'un abonat i els proveïdors de pagament del club demanen, a més del rol, un inici de sessió dels últims 15 minuts: si no, `403 RECENT_LOGIN_REQUIRED`. El rol es comprova abans: un rol sense permís continua rebent `403 FORBIDDEN`.
+
+### Horari públic de classes (31-12-2026)
+
+`GET /api/v1/public/class-schedule` és anònim al domini del club actiu quan aquest ha configurat `bookings.publicScheduleOrigin`. El valor buit desactiva la publicació. Només s’autoritza la lectura externa des de l’origen HTTPS indicat. El llistat és públic i no conté identificadors, noms de persones o gossos ni notes. Les reserves i les llistes d’espera continuen requerint identificació i les comprovacions de S08.

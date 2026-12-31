@@ -204,6 +204,7 @@ GET /api/v1/platform/jobs/overview | hasRole('AGILITYHUB_ADMIN') and principal.c
 GET /api/v1/platform/parameter-catalog | hasRole('AGILITYHUB_ADMIN') and principal.claims['imp'] != true | platform.api.SettingsController.parameterCatalog
 GET /api/v1/platform/security-events | hasRole('AGILITYHUB_ADMIN') and principal.claims['imp'] != true | platform.api.AuditController.platformSecurityEvents
 GET /api/v1/prices | hasRole('ADMIN') and principal.claims['imp'] != true | clubs.catalogs.api.PricesController.listPrices
+GET /api/v1/public/class-schedule | none | clubs.bookings.api.PublicClassScheduleController.timetable
 GET /api/v1/public/{clubSlug}/activities | none | clubs.activities.api.PublicActivitiesController.publicActivities
 GET /api/v1/public/{clubSlug}/activities/{slug} | none | clubs.activities.api.PublicActivitiesController.publicActivity
 GET /api/v1/public/{clubSlug}/activities/{slug}/files/{fileId} | none | clubs.activities.api.PublicActivitiesController.publicFile

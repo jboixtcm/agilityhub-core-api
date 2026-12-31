@@ -78,9 +78,10 @@ public class SecurityBaselineConfiguration {
         return registration;
     }
 
-    @Bean CorsConfigurationSource clubCors(HostTenantResolver hosts, Environment environment,
+    @Bean CorsConfigurationSource clubCors(HostTenantResolver hosts, Environment environment, com.agilityhub.core.platform.application.ClubConfigService configs,
             @Value("${core.security.cors.platform-hosts}") List<String> platformHosts) {
-        return new ClubCorsConfigurationSource(hosts, platformHosts, environment.acceptsProfiles(Profiles.of("local")));
+        return new ClubCorsConfigurationSource(hosts, platformHosts, environment.acceptsProfiles(Profiles.of("local")),
+                id -> configs.get(id).get("bookings.publicScheduleOrigin", String.class));
     }
 
     @Bean ApplicationRunner securityEventIndexes(SecurityEventRepository events, ParameterCatalog catalog,

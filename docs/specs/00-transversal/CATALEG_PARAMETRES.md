@@ -17,6 +17,8 @@ Tipus: `int` · `bool` · `enum` · `time` (HH:mm local) · `duration` (minuts) 
 |---|---|---|---|
 | `signup.cardEnabled` | bool | true | Permet la targeta als pagaments de l’alta quan Stripe està habilitat. |
 | `signup.recurringCardEnabled` | bool | true | Permet assignar la targeta a les quotes mensuals durant l’alta si la targeta està habilitada. |
+| `signup.publicPhone` | string | `""` | Telèfon públic per a trucades i WhatsApp en format internacional. Buit per ocultar-lo. |
+| `signup.imageConsentReminder` | bool | false | Mostra una vegada el recordatori opcional abans d’enviar l’alta sense autorització d’imatge. |
 | `signup.enabled` | bool | true | tanca el formulari públic (mostra `signup.text.closed`) |
 | `signup.pendingExpiryDays` | int | 30 | PAR-17: recordatori a l'admin, no esborra |
 | `signup.requireDogDocumentAtSignup` | bool | false | la cartilla no bloqueja l'alta (R24-08) |
@@ -37,6 +39,7 @@ Tipus: `int` · `bool` · `enum` · `time` (HH:mm local) · `duration` (minuts) 
 | `bookings.maxCurrentWeek` | int | 2 | PAR-02 (per unitat de `bookings.limitUnit`) |
 | `bookings.maxNextWeek` | int | 1 | PAR-03 |
 | `bookings.limitUnit` | enum `DOG`/`MEMBER` | DOG | ADR-012 |
+| `bookings.publicScheduleOrigin` | string | `""` | Origen HTTPS del web que mostra l’horari públic, sense barra final. Buit desactiva la publicació. |
 | `bookings.weekOpensAt` | json `{dayOfWeek, time}` | `{SUNDAY, 20:00}` | PAR-04; obre la setmana vinent **i** reinicia el comptador d'entrenaments (Q-03); hora local del club |
 | `bookings.lateCancelThresholdMinutes` | duration | 240 | «llindar d'anul·lació tardana 4 h» (PAR-05; **Jordi 05-09: 4 h, editable a D11** — tanca el (*) del Josep a 06) |
 | `bookings.seatHoldSeconds` | int | 60 | BLOQUEIG_TEMPORAL a 06/29 |

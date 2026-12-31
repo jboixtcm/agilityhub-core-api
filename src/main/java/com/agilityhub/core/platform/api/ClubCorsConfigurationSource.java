@@ -12,8 +12,15 @@ public final class ClubCorsConfigurationSource implements CorsConfigurationSourc
     private final HostTenantResolver hosts;
     private final List<String> platformHosts;
     private final boolean local;
+    private final java.util.function.Function<String, String> scheduleOrigin;
 
     public ClubCorsConfigurationSource(HostTenantResolver hosts, List<String> platformHosts, boolean local) {
+        this(hosts, platformHosts, local, id -> "");
+    }
+
+    public ClubCorsConfigurationSource(HostTenantResolver hosts, List<String> platformHosts, boolean local,
+            java.util.function.Function<String, String> scheduleOrigin) {
+        this.scheduleOrigin = scheduleOrigin;
         this.hosts = hosts; this.platformHosts = List.copyOf(platformHosts); this.local = local;
     }
 
@@ -22,6 +29,15 @@ public final class ClubCorsConfigurationSource implements CorsConfigurationSourc
         // E5-T27 round 2 (review #2, ruling E71): the health never reaches the database, not even to resolve CORS. Only the configured
         // platform hosts are allowed there; any other origin gets no CORS processing, so the probe still answers its UP/DOWN envelope.
         if (health(request)) { return platform(origin) ? configuration(origin) : null; }
+        // External websites can only read the timetable of their own host-selected club.
+        if ("/api/v1/public/class-schedule".equals(PATHS.getPathWithinApplication(request))
+                && host(origin) != null && origin.startsWith("https://")
+                && hosts.resolve(request.getHeader("Host")).map(scheduleOrigin).filter(origin::equals).isPresent()) {
+            var schedule = configuration(origin);
+            schedule.setAllowedMethods(List.of("GET"));
+            schedule.setAllowedHeaders(List.of("Accept", "Accept-Language"));
+            return schedule;
+        }
         return configuration(allowed(origin, request) ? origin : null);
     }
 

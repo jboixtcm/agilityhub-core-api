@@ -282,6 +282,7 @@ final class ArchitectureRules {
             "platform.api.SettingsController.countryProfile", "platform.api.SettingsController.postalCodeTowns",
             "platform.api.PlatformThemeFilesController.publicClubLogo",
             "clubs.catalogs.api.PublicPlansController.publicPlans",
+            "clubs.bookings.api.PublicClassScheduleController.timetable",
             "clubs.content.api.PublicClubPagesController.get",
             "clubs.activities.api.PublicActivitiesController.publicActivities",
             "clubs.activities.api.PublicActivitiesController.publicActivity",

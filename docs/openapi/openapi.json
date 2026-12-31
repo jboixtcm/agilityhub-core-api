@@ -20245,6 +20245,36 @@
         "required" : [ "apiKey" ],
         "type" : "object"
       },
+      "PublicClassRow" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "endTime" : {
+            "type" : "string"
+          },
+          "freeSeats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "opensAtLocal" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "startTime" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "description", "endTime", "freeSeats", "opensAtLocal", "startTime", "state" ],
+        "type" : "object"
+      },
       "PublicClubPage" : {
         "properties" : {
           "active" : {
@@ -20425,6 +20455,21 @@
           }
         },
         "required" : [ "amount", "concept", "taxPercent" ],
+        "type" : "object"
+      },
+      "PublicTimetable" : {
+        "properties" : {
+          "classes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PublicClassRow"
+            },
+            "type" : "array"
+          },
+          "language" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "classes", "language" ],
         "type" : "object"
       },
       "PublicationRequest" : {
@@ -23118,6 +23163,12 @@
         "properties" : {
           "enabled" : {
             "type" : "boolean"
+          },
+          "imageConsentReminder" : {
+            "type" : "boolean"
+          },
+          "publicPhone" : {
+            "type" : "string"
           }
         },
         "required" : [ "enabled" ],
@@ -86009,6 +86060,154 @@
         },
         "summary" : "Update price",
         "tags" : [ "clubs.catalogs" ]
+      }
+    },
+    "/api/v1/public/class-schedule" : {
+      "get" : {
+        "description" : "Anonymous, host-selected club. Disabled by default. S08 W0 through W2 in club time. Availability excludes live FIFO offers. Individual eligibility is checked in the member app.",
+        "operationId" : "timetable",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Accept-Language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicTimetable"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "NOT_FOUND, UNKNOWN_HOST"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Conflict"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Unprocessable Entity"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "RATE_LIMITED",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds before retrying",
+                "schema" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                }
+              }
+            }
+          },
+          "4XX" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Client error"
+          },
+          "500" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "501" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not Implemented"
+          },
+          "5XX" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Server error"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Public class timetable",
+        "tags" : [ "clubs.bookings" ]
       }
     },
     "/api/v1/public/{clubSlug}/activities" : {
