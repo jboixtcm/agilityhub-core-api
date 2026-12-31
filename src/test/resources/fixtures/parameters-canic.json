@@ -3,6 +3,8 @@
   "auth.magicLinkMinutes": 15,
   "auth.impersonationMinutes": 60,
   "auth.passwordMinLength": 8,
+  "signup.publicPhone": "",
+  "signup.imageConsentReminder": false,
   "signup.enabled": true,
   "signup.cardEnabled": false,
   "signup.recurringCardEnabled": false,
@@ -38,6 +40,7 @@
   "bookings.maxCurrentWeek": 2,
   "bookings.maxNextWeek": 1,
   "bookings.limitUnit": "DOG",
+  "bookings.publicScheduleOrigin": "",
   "bookings.weekOpensAt": {
     "dayOfWeek": "SUNDAY",
     "time": "20:00"
